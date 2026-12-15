@@ -1,11 +1,36 @@
+# Secrets. Only .env.example is tracked (CON-16).
 .env
 .env.*
 !.env.example
 .env.remote
+
+# Dependencies and virtual environments
 node_modules/
 .venv/
+venv/
+
+# Build and tool output
 __pycache__/
+*.pyc
 .next/
+*.tsbuildinfo
 coverage/
+htmlcov/
+.coverage
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+playwright-report/
+test-results/
+.vercel/
+
+# Generated bulk seed data stays on the machine that made it (CON-14)
+db/seed/bulk_*.sql
+
+# Editor and OS files
+.DS_Store
+Thumbs.db
+
+# Owner-only guides, kept outside the repository
 HOW-TO-RUN-THE-CHATS.md
 OWNER-SETUP-GUIDE.md
