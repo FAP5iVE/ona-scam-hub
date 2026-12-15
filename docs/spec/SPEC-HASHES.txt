@@ -1,0 +1,11 @@
+# SHA-256 of every file in docs/spec/, in sha256sum format.
+# Check with: cd docs/spec && sha256sum -c SPEC-HASHES.txt
+#
+# The six original specs are not in the repository yet (CR-001), so no hash can
+# be written. When they are added, replace the list below with one line per file.
+#   03-PRODUCT-RULES.md
+#   04-DB-SPEC.md
+#   06-BACKEND-SPEC.md
+#   07-API-CONTRACT.md
+#   09-FRONTEND-SPEC.md
+#   13-QUALITY-SECURITY-DEPLOY.md
