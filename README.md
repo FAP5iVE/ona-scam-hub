@@ -29,4 +29,4 @@ Read `docs/plan/00-START-HERE.md`. Tasks, rules and the work split are in `docs/
 
 ## Tools
 
-Python 3.12, Node.js 24 (LTS) and PostgreSQL with `psql`. PostgreSQL 16 or newer works locally; CI and the hosted database run 18. Copy `.env.example` to `.env` and fill in development values.
+Python 3.12, Node.js 24 (LTS) and PostgreSQL with `psql`. PostgreSQL 16 or newer works locally; CI and the hosted database run 18. Copy `.env.example` to `.env` and fill in development values. Then run `python scripts/doctor.py`; it lists anything missing and exits 0 when the machine is ready.
