@@ -7,3 +7,5 @@ node_modules/
 __pycache__/
 .next/
 coverage/
+HOW-TO-RUN-THE-CHATS.md
+OWNER-SETUP-GUIDE.md
