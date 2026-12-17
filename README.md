@@ -25,7 +25,7 @@ All data in the code, tests, seeds and screenshots is synthetic. No Malawian law
 
 ## Where to start
 
-Read `docs/plan/00-START-HERE.md`. Tasks, rules and the work split are in `docs/plan/`.
+Start with the [plan overview](docs/plan/00-START-HERE.md). The [agent prompts](docs/plan/08-AGENT-PROMPTS.md) explain how to dispatch ready tasks concurrently and review the work locally.
 
 ## Tools
 

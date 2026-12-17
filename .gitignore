@@ -32,5 +32,6 @@ db/seed/bulk_*.sql
 Thumbs.db
 
 # Owner-only guides, kept outside the repository
+HOW-TO-RUN-THE-AGENTS.md
 HOW-TO-RUN-THE-CHATS.md
 OWNER-SETUP-GUIDE.md

@@ -2,7 +2,7 @@
 
 The allow-list for every package the project installs (CON-01). `scripts/guards.py` compares the manifests (`backend/requirements*.txt`, `frontend/package.json`) with the Package column, so a package that is not listed here fails CI.
 
-Adding a package is a request, not an edit (`docs/plan/01-CHAT-RULES.md` §6). Open a pull request that changes only this file with: name, exact version, what it is for, why the standard library or a listed package is not enough, licence, and the audit result (`pip-audit` or `npm audit`). The owner merges it.
+Adding a package is a request, not an edit (`docs/plan/01-AGENT-RULES.md` §6). Submit a local change to this file alone, recording the name, exact version, what it is for, why the standard library or a listed package is not enough, licence, and the audit result (`pip-audit` or `npm audit`). The owner approves it before local integration.
 
 Seeded from `docs/plan/06-STACK-AND-CONSTRAINTS.md` §2. The exact version, the licence and the audit result are filled in by the task that pins the package: BP-01 for the backend, FP-01 for the frontend. Until then those cells say `at pin`.
 
@@ -70,5 +70,5 @@ Seeded from `docs/plan/06-STACK-AND-CONSTRAINTS.md` §2. The exact version, the 
 | Node.js | ENV-03, LTS 24.x | frontend, mock API, Playwright |
 | PostgreSQL with `psql` | ENV-04, 18.x in CI and on Neon, 16 or newer locally | database, tests, scratch databases |
 | PostgreSQL extensions `pgcrypto`, `pg_trgm` | CON-13 | HMAC in seeds and parity tests, similarity search |
-| GitHub CLI `gh` | ENV-05, current | pull requests and checks from the terminal |
+| GitHub CLI `gh` | ENV-05, current | optional for separately authorized hosted work; not needed locally |
 | Chromium through Playwright | ENV-08 | end-to-end tests, accessibility scans, screenshots |

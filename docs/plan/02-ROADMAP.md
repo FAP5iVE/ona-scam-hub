@@ -12,13 +12,13 @@ The original roadmap was a calendar built around one learner's hours. This one i
 | 3 | Public API, rate limits, report flow, first deploys | BC, BA, FC, FA, FP, QA | M4 (public API), M5 (auth and security) | G3 |
 | 4 | Moderation, appeals, merchants, reviews, admin, screens | BC, BM, BA, FC, FA, ARC | M6 (backend MVP), part of M9 | G4 |
 | 5 | Integration | QA plus owners of failing lanes | M8, M9 | G5 |
-| 6 | Hardening | QA (fresh chats), fixes from lanes | part of M10 | G6 |
+| 6 | Hardening | QA (fresh agents), fixes from lanes | part of M10 | G6 |
 | 7 | Deploy and release | QA, ARC | M10 | G7 |
 | 8 | Handover and final release | ARC, QA | M11 | G8 |
 
 ## 2. Parallel map
 
-Cells list task IDs that can run at the same time within that wave. A dash means the lane is idle and can be given to another chat. Chains inside a cell are written with arrows.
+Cells list task IDs that can run at the same time within that wave. A dash means the lane is idle and can be given to another agent. Chains inside a cell are written with arrows.
 
 | Lane | W0 | W1 | W2 | W3 | W4 | W5 | W6 | W7 | W8 |
 |---|---|---|---|---|---|---|---|---|---|
@@ -37,7 +37,7 @@ Reading it: in wave 2 the database lane builds migrations 005 to 014 while the b
 
 ## 3. Critical path
 
-The longest chain of dependent tasks decides the finish. Shortening anything else does not help; putting more chats on these does.
+The longest dependency chain determines the earliest finish. Prioritise its ready tasks; use spare agents on independent work rather than duplicating a card.
 
 ```
 ARC-01..09  ->  DB-01..04  ->  BP-02..04  ->  BA-01 -> BA-03
@@ -60,7 +60,7 @@ A gate is a command and a short owner check. `scripts/gate.py <n>` runs the auto
 ### G0 · Ground (M0)
 Automated
 - `scripts/doctor.py` exits 0.
-- CI green on `main`; each job turns red when broken on purpose (recorded once).
+- The full local check suite passes on `main`; each check turns red when broken on purpose (recorded once).
 - `scripts/guards.py` passes and every rule has a failing fixture.
 - `scripts/contract_coverage.py` passes; spec hashes match.
 - `shared/` files validate; no real-looking identifiers.
@@ -93,14 +93,14 @@ Automated
 - Frontend: report flow, feed, account, session and refresh tests green against the mock; CSP and headers test green.
 - Skeleton deploys: `/api/v1/health` reachable on Render and through Vercel.
 Owner checks
-- Open both live health URLs. Read the findings section in `docs/DEPLOY.md` (card required? regions? wake times?) and answer anything the chats flagged.
+- Open both live health URLs. Read the findings section in `docs/DEPLOY.md` (card required? regions? wake times?) and answer anything the agents flagged.
 
 ### G4 · Backend MVP and screens (M6)
 Automated
 - All backend tests green; coverage services 85, repositories 80, overall 75.
 - Moderation concurrency test passes 20 runs; appeal timeline test shows correct public wording at every step.
 - Contract tagged `contract-v1.0`; drift test has no expected failures.
-- Frontend: every route in `09` §5 exists with loading, empty and error states; component tests green; UI checklist PR evidence present for every UI task; zero banned vocabulary.
+- Frontend: every route in `09` §5 exists with loading, empty and error states; component tests green; UI review evidence present for every UI task; zero banned vocabulary.
 Owner checks
 - Approve the contract freeze and the scope. Decide whether to open the COULD items (evidence upload, stretch).
 
@@ -144,27 +144,27 @@ Owner checks
 
 Cut order when time or limits bite: COULD, then analytics, then reviews, then email/social/URL (keep phone and impersonation tags), then the merchant document step. Never cut: normalisation tests, the independence rule and its scenarios, the audit trigger, auth tests, privacy rules, CI, deployment. Every cut is a row in `docs/decisions.md`.
 
-With chats the time pressure is lower than in the learner plan, so the cut order is a fallback for platform limits and review capacity, not a default. COULD items stay closed until G4 and need the owner's yes.
+The cut order is a fallback for platform limits and review capacity, not a default. COULD items stay closed until G4 and need the owner's yes.
 
 ## 6. Risks (updated)
 
 | Risk | Effect | Mitigation |
 |---|---|---|
-| Chats drift from the spec or each other | rework, inconsistent UI | spec hashes, contract-first, path ownership, reviewer rule, UI protocol, gates |
-| Reviewer chat shares the author's blind spot | defects reach `main` | reviewer is a different chat; wave 6 reviewers wrote none of the code; guards for mechanical rules |
+| Agents drift from the spec or each other | rework, inconsistent UI | spec hashes, contract-first, path ownership, reviewer rule, UI protocol, gates |
+| Reviewer agent shares the author's blind spot | defects reach `main` | reviewer is a different agent; wave 6 reviewers wrote none of the code; guards for mechanical rules |
 | Tests written to match the code | green but wrong | tests derive from `03`, `04`, `07`; scenario tables come from the spec; reviewer mutation check |
-| Two chats change the same file | merge pain | lane ownership, one-line registries, small PRs, rebase before PR |
-| Two chats start the same task | duplicated work, conflicting PRs | a task is claimed by pushing its branch and opening a draft PR; `status.py --ready` hides claimed tasks; a chat stops if the branch exists |
+| Two agents change the same file | merge pain | assign disjoint paths; serialize shared-file edits; review the integrated diff locally |
+| Two agents start the same task | duplicated work | the coordinator claims the card with a local task branch before assigning it; `status.py --ready` excludes claimed tasks |
 | Owner setup late (accounts, keys) | wave 3 and 7 blocked | setup guide ordered by the wave that needs each item; waves 0 to 2 need no hosted account |
 | Free platform asks for a card or lowers limits | no deployment | V1, V4 findings at QA-01 and QA-02; fallback host named in `06` §3 |
 | Phone number rules unknown | wrong normalisation | I-1 confirmed before G0; cases in a shared file both stacks test |
-| Version drift (Next.js, Tailwind, Zod, TanStack Query majors) | chats use outdated APIs | exact pins, `docs/VERSIONS.md`, rule to read installed-version docs |
-| Owner cannot explain code written by chats | weak defence | wave 8 walkthrough pack, owner checks at each gate, demo script |
+| Version drift (Next.js, Tailwind, Zod, TanStack Query majors) | agents use outdated APIs | exact pins, `docs/VERSIONS.md`, rule to read installed-version docs |
+| Owner cannot explain code written by agents | weak defence | wave 8 walkthrough pack, owner checks at each gate, demo script |
 | Legal exposure from real data | project-ending | CON-04, masking, demo notice, lawyer questions list |
 
 ## 7. Calendar targets (proposal, not a schedule)
 
-Dates assume the Squad profile (four chats) and a daily owner review. They move if reviews are slower; the gates do not move. The original final defence is Sun 7 Feb 2027, so the plan keeps a week of slack after G8 for the owner to read, run and ask questions.
+Dates assume the Squad profile (four agents) and a daily owner review. They move if reviews are slower; the gates do not move. The original final defence is Sun 7 Feb 2027, so the plan keeps a week of slack after G8 for the owner to read, run and ask questions.
 
 | Gate | Target |
 |---|---|
@@ -182,8 +182,8 @@ Dates assume the Squad profile (four chats) and a daily owner review. They move 
 
 | Removed | Reason |
 |---|---|
-| Tutor Rule, sandbox drills, `/start-day` and the other learner commands, `14-PROGRESS`, NOTES-as-learning-log | chats write the code; progress comes from git, not a diary |
-| Day blocks with hours, light days, slip rules in hours | not meaningful for chats; replaced by dependency order and gates |
+| Tutor Rule, sandbox drills, `/start-day` and the other learner commands, `14-PROGRESS`, NOTES-as-learning-log | agents write the code; progress comes from git, not a diary |
+| Day blocks with hours, light days, slip rules in hours | not meaningful for agents; replaced by dependency order and gates |
 | Individual exams, remedial rule, teach-back, explain-back, partner-slice questions | replaced by automated gates and independent review; the owner's understanding is served by the wave 8 walkthrough |
 | Two-person split `15` and per-person deployments (D12, D13) | one owner, lanes instead; one deployment (decision X11) |
 

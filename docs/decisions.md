@@ -1,18 +1,18 @@
 # Decisions
 
-Every decision that changes how the project is built is a row here. The owner can overrule any row by editing it and merging; chats treat a merged row as final. A decision that needs more than a row uses the entry template at the end.
+Every decision that changes how the project is built is a row here. The owner can overrule any row by editing it and merging; agents treat a merged row as final. A decision that needs more than a row uses the entry template at the end.
 
 The rows below come from `docs/plan/07-DECISIONS-DELTA.md` and from wave 0 work. The original decisions file `12` is not in the repository (CR-001). Its rows are not reproduced here; the IDs that `07` refers to (A1 to A6, B2, D4, D7, D10 to D13, Q1, Q3, S2 to S4, V3, X3 to X7) appear only as far as `07` quotes them. When `12` is supplied, its rows are merged into the first table unchanged.
 
-## 1. Decisions for the chat build
+## 1. Decisions for the agent build
 
 | ID | Decision | Replaces or settles | Why |
 |---|---|---|---|
-| X8 | Chats write all code, SQL, tests and documents. The learner-tutor boundary is withdrawn. | X4 teaching half, B2, the Tutor Rule (`02` §3) | Stated by the owner on 10 Dec 2026 |
+| X8 | Agents write all code, SQL, tests and documents. The learner-tutor boundary is withdrawn. | X4 teaching half, B2, the Tutor Rule (`02` §3) | Stated by the owner on 10 Dec 2026 |
 | X9 | Work is planned by dependency and gated by automated checks, not by dates and exams. | `01`, `05`, `08`, `10`, `11` day blocks; exam gates | Lets lanes run in parallel |
 | X10 | Contract-first: `contracts/openapi.v1.yaml` and fixtures exist before backend and frontend code; the frontend builds against a mock and is proven against the real API at wave 5. | the order "backend then frontend" in `01` §4 | Same quality bar, no idle lane. The rule "a screen is done only after it passes against the real endpoint" is kept as gate G5 |
 | X11 | Two-person model (D12, D13) is replaced by lanes and a single owner with a single deployment. | D12, D13, `15` | The second person is no longer the unit of work |
-| DX-1 | Backend tooling adopted: ruff, mypy (`disallow_untyped_defs` on `app/`), pytest-cov, pip-audit, openapi-spec-validator, PyYAML. | the "ask first" list in `06` §1 and `02` §13 | Chats need machine-checkable quality; each tool is dev-only |
+| DX-1 | Backend tooling adopted: ruff, mypy (`disallow_untyped_defs` on `app/`), pytest-cov, pip-audit, openapi-spec-validator, PyYAML. | the "ask first" list in `06` §1 and `02` §13 | Agents need machine-checkable quality; each tool is dev-only |
 | DX-2 | Frontend tooling adopted: Vitest, Testing Library, Playwright, axe, ESLint, Prettier, `server-only`. | A3 | Matches the provisional default |
 | DX-3 | Test isolation by truncating data tables between tests, keeping reference tables. Concurrency tests commit for real. | A4 | Rolled-back transactions cannot test claims, double submits or audit triggers across connections |
 | DX-4 | No dark mode in v1. | open in `09` | Keeps the token set and contrast checks small |
@@ -27,8 +27,9 @@ The rows below come from `docs/plan/07-DECISIONS-DELTA.md` and from wave 0 work.
 | DX-13 | `/_kit` (component showcase) stays as a dev-only route, returning 404 unless `APP_ENV=dev`, instead of being deleted. | `10` Sun 10 Jan note | Reviewers need to see every component state; the 404 in other environments is tested |
 | DX-14 | The deployed demo shows a visible synthetic-data notice (`APP_ENV=demo`). | adds to CON-04 | Visitors must not mistake demo data for real reports |
 | DX-15 | Local and sandbox databases may be PostgreSQL 16 or newer; CI and Neon run 18, and CI is the authority. No SQL feature newer than 16 is used. `dbtool` warns on a version below 18 and refuses below 16. | CON-13, ENV-04 | Cloud sandboxes (checked: Ubuntu 24.04 with PostgreSQL 16) may not be able to install 18 |
-| DX-16 | Chats run as separate cloud sessions. Each author resolves its own conflicts by rebasing its own branch; GitHub auto-merge performs merges after an independent review comment and label; a `review-gate` check enforces them; tasks are claimed by branch and draft PR. | the earlier single-machine worktree model | Owner's stated setup, 10 Dec 2026 |
-| DX-17 | Chats are separate sessions in different cloud accounts. Each works alone, one task at a time; subagents, helper agents, in-chat parallel work and git worktrees are banned (CON-21). The plan documents live in the repository, put there once at S-6, and chats read them from `docs/plan/` and `docs/spec/`; nothing is re-uploaded. Each chat is started with a short message from `08` §0. | earlier wording that called them agents and allowed worktrees (`04` §4.1 before this change) | Owner's clarification, 10 Dec 2026 |
+| DX-16 | Superseded by DX-25: the earlier workflow used separate cloud accounts and remote review. | historical | 10 Dec 2026 |
+| DX-17 | Superseded by DX-25: the earlier workflow prohibited delegation and worktrees. | historical | 10 Dec 2026 |
+| DX-25 | The coordinator assigns independent ready tasks to concurrent agents. Use local branches and worktrees for isolated writers, independent review, and local integration only after checks pass. No remote Git operation is required or authorized by a task assignment. | DX-16, DX-17 and the original execution model of CON-21; no change to product scope | Owner direction, 17 Dec 2026 |
 | D4 | Resolved: option (c), HMAC `lookup_key` plus restricted raw value. | open in `12` | Already written into `03` and `04` |
 | D7 | Default adopted unless the owner changes it before G0: tag-first reviews, rating 1 to 5, optional comment up to 280 characters moderated, one review per reviewer per merchant, no self-review, one merchant reply per review. | provisional in `12` | Migration 009 depends on it |
 | Q3 | Default adopted: OTP codes appear in the API log for the demo, plus pre-verified synthetic demo accounts. No email provider. | open in `12` | Keeps the cost at zero and the scope small |

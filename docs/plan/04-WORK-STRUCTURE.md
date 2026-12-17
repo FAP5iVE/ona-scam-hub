@@ -1,10 +1,8 @@
 # 04 · Work structure
 
-How the work is divided so several chats can run at once without breaking each other, the plan, or the code quality.
-
 ## 1. Lanes
 
-A lane is a set of paths plus the tasks that change them. A chat works inside one lane at a time. A chat is started for one task, or a small batch of tasks in the same lane, and ends when they are done. Two open chats never work in the same lane unless their tasks touch different paths.
+A lane owns the paths listed below. The coordinator assigns one ready card per builder and checks file overlap even between different lanes.
 
 | Code | Lane | Owns | Original slice |
 |---|---|---|---|
@@ -21,7 +19,7 @@ A lane is a set of paths plus the tasks that change them. A chat works inside on
 
 Task IDs start with the lane code: `BC-07`, `FA-03`.
 
-The independent reviewer is a role, not a lane. Any chat that did not write the PR can review it. During waves 6 and 7 the QA lane chats must be chats that wrote none of the code they review.
+The independent reviewer is a role, not a lane. Any agent that did not write the change can review it. During waves 6 and 7 the QA lane agents must be agents that wrote none of the code they review.
 
 ## 2. Repository layout
 
@@ -51,48 +49,27 @@ A task card lists the paths it may change. The default rule is: a lane edits onl
 
 1. **Interface first.** The owning lane publishes a small interface (a Protocol, a dependency function, a registry) in an earlier task. The consuming lane uses it. Examples: `get_current_user` (BA) used by BC routers; the moderation queue registry (BC) that BM adds merchant verification and review comments to.
 2. **One-line registration.** Files that every lane must touch (router list in `app/api/routers/__init__.py`, the test factories file, the frontend nav links) are append-only lists. Any lane may add one line; the conflict on rebase is trivial and the author resolves it.
-3. **Ask the owner lane.** Everything else: open a PR that touches the other lane's path, say so at the top of the PR text, and have it reviewed against that lane's rules, or file a change request.
+3. **Ask the owner lane.** Everything else: open a change that touches the other lane's path, say so at the top of the handoff, and have it reviewed against that lane's rules, or file a change request.
 
 Shared fixtures in `contracts/` and `shared/` are changed only by ARC tasks or by a CR. Frontend and backend both consume them and neither may edit them to make its own test pass.
 
-## 4. Running chats in parallel
+## 4. Concurrent local execution
 
-### 4.1 What each chat has
+### 4.1 Assignment and isolation
 
-Each chat has one sandbox of its own: a fresh clone of the repository, its own `.env`, and its own PostgreSQL with the databases `ona_dev` and `ona_test`. Nothing is shared with another chat except GitHub, so tests never collide. No chat uses git worktrees or shares a working copy. Inside a chat the work is serial: one task at a time, no subagents, no helper agents, no parallel threads (`01` §0).
+The coordinator keeps a board of task ID, agent, local branch/worktree, allowed paths, dependencies, state and reviewer. A task is ready only after its wave opens and its prerequisites are complete on local main. Never dispatch two agents for the same task. Give concurrent writers separate local worktrees based on the same approved main revision, with separate test databases, environments and ports. In a tool that shares a checkout, concurrent editing is limited to explicitly disjoint paths; only the coordinator uses Git to stage, switch or commit there. Never run destructive database tests against another agent’s database.
 
+### 4.2 Local integration
 
-### 4.2 Branches and merging
+Each builder returns a complete diff, tests and residual risks. Review the exact working diff (including new files) or completed branch. Do not stage unrelated user edits. Integrate one reviewed change at a time; if the base changes in a way that affects a candidate, the builder resolves the conflict and the reviewer checks the new diff. Run combined checks, then record the task on local main with its Task: trailer. Pending review or a failing gate is not completion. Do not fetch, push or open a remote review. Hosted deployment cards remain future owner-authorized work.
 
-- `main` is always green and is the only integration branch. Protected: pull request required, required status checks, no direct pushes (setup guide S-10). Chats push under the owner's GitHub account, and GitHub does not let an account approve its own pull request, so GitHub's "required approvals" setting stays off. The independent review is recorded as a PR comment that starts with `Review: approved` and lists what the reviewer tried; the `review-gate` check verifies that the comment and the label `reviewed` exist (section 4.6).
-- Branch `feat/<lane>-<id>-<slug>` (or `fix/`, `docs/`). Rebase on `main` before opening the PR and before merging. Squash merge.
-- A lane keeps at most two open PRs at a time. Small PRs merge fast and keep everyone's base fresh.
-- Migrations: numbers are reserved by task (`03` waves 1-2 name them). A migration already on `main` is never edited; a fix is a new migration after first deployment and, before it, a CR plus a dev rebuild. Until the first deployment (wave 7) the owner may approve in-place edits via CR because dev databases are rebuilt.
+### 4.3 Contract-first development
 
-### 4.3 Contract-first parallelism
+ARC establishes the contract, fixtures and pinned public wording first. The backend checks generated OpenAPI and serialized responses against the fixtures. The frontend validates the same fixtures and builds against the mock. At G5 the same journeys must pass against the real stack. Neither side edits a fixture to make a failing test pass.
 
-The frontend and backend do not wait for each other.
+### 4.4 Team size
 
-1. ARC publishes `contracts/openapi.v1.yaml` and fixtures in wave 0.
-2. Backend tests assert that every response model serialises each success fixture and that the generated OpenAPI matches the contract (drift test).
-3. Frontend Zod schemas parse every fixture; the mock API serves them; pages are built and tested against the mock.
-4. Integration (wave 5) points the frontend at the real API and runs the same E2E suite. A screen counts as done only after it passes against the real backend.
-
-If a fixture is wrong, the fix is a CR on the contract, which both sides then pick up. Neither side edits it alone.
-
-### 4.4 Concurrency profiles
-
-Pick one. The plan works with any of them; only calendar time changes. A profile is the number of builder chats open at the same time. Each chat is short: it takes one task, or up to three tasks of one lane, then ends. The assignment says which lanes the open chats draw tasks from. Reviewer chats are extra and short; they do not count toward the number.
-
-| Profile | Builder chats at once | Assignment |
-|---|---|---|
-| Solo | 1 | Follow the critical path in `02-ROADMAP.md` §3, then fill with non-critical tasks. Roughly: ARC, DB (to 004), BP, BC, DB (rest), BA, FP, BC (API), FC, BA, BM, FA, QA. |
-| Pair | 2 | Chat A draws from ARC, DB, BP, BC, BM. Chat B draws from FP, FC, FA, then BA once the frontend is waiting on integration. QA lane is split by author rule. |
-| Squad | 4 | A: ARC then QA. B: DB then BM. C: BP, BC, BA. D: FP, FC, FA. |
-| Full | 6-8 | One chat per lane group: ARC, DB, BP+BC, BA, BM, FP, FC, FA. QA lane chats are fresh. |
-
-More chats than lanes with open tasks is waste. `scripts/status.py --ready` lists tasks whose "Needs" are all merged and that no chat has claimed, grouped by lane, so the owner starts chats only for what is unblocked. `HOW-TO-RUN-THE-CHATS.md` gives the start order wave by wave.
-
+One builder follows the critical path. With four builder slots, use ARC/QA, DB/BM, backend BP/BC/BA and frontend FP/FC/FA as pools, not fixed assignments. Reserve capacity for independent review; do not start agents just to fill slots. With more slots, split ready tasks only when paths and dependencies permit. With fewer, run batches and rotate reviewers; a reviewer must never be the author. Wave 0 is mostly sequential. The owner may ask the coordinator to launch, monitor or stop the workers.
 
 ### 4.5 Sync points
 
@@ -109,62 +86,17 @@ Work in different lanes can overlap freely except at these points, where one lan
 | S-G | Contract freeze v1.0 (G4) | FC, FA final work, QA | no endpoint changes after this |
 | S-H | Wave 5 integration | QA, OPS | hardening starts on integrated code |
 
-### 4.6 Separate cloud chats (how the owner runs them)
+## 5. Task cards
 
-The owner runs each lane as a separate chat, each in its own cloud account and sandbox. The sessions cannot see each other. Their only shared state is GitHub, so GitHub carries every rule below.
+Each card defines its ID, prerequisite IDs, allowed work and observable acceptance checks. The UI checklist in 05 §8 applies to user-facing changes.
 
-Inside a chat. The work is serial: one task at a time, no subagents or helper agents, no parallel threads, no worktrees. The only parallelism in this project is the owner running more chats. A chat remembers nothing from earlier chats, so the repository is the memory.
+## 6. Local review handoff
 
-Chat length. A builder chat takes one task, or up to three of the same lane one after another. A reviewer chat takes one pull request. A chat that is running out of room stops cleanly (`08` §7) and a new chat resumes the branch (`08` §6).
+Record task ID, base revision, branch/worktree, spec sections, changed files, verification commands and results, remaining decisions, and reviewer name and verdict. UI tasks include 360 px and 1024 px screenshots, reference page and component list. A resumed worker uses this handoff rather than duplicating work.
 
-Who does what
+## 7. Reviewer checklist (every change)
 
-| Job | Who | Never |
-|---|---|---|
-| Write code on a branch, push it, open the PR | the lane's chat (the author) | push to `main`; touch another chat's branch |
-| Resolve conflicts | the author, on its own branch: `git fetch`, `git rebase origin/main`, fix, rerun `scripts/check`, force-push with `--force-with-lease` | someone else resolving it for them; resolving by deleting the other side's lines |
-| Review | a different chat (reviewer prompt `08` §3 or §4) | the author reviewing its own PR |
-| Merge | GitHub, automatically: the reviewer, after writing `Review: approved`, runs `gh pr merge <n> --auto --squash --delete-branch`, and GitHub merges when every required check is green and the branch is up to date | a chat merging by hand with failing or missing checks |
-| Keep `main` green | the owner, with the ARC chat on call: a red `main` stops all merging until a fix PR lands | working on feature PRs while `main` is red |
-
-Why the author resolves conflicts: only the author knows what its change meant, and a merge conflict is a question about meaning. Why GitHub merges and not a chat: merging is mechanical once checks pass, a single "merger" chat would become a bottleneck and could not tell a clean merge from a semantically broken one, and an automatic merge cannot be skipped or forgotten. A conflict never reaches `main`, because the branch must be up to date to merge (setup guide S-10); a PR that falls behind is sent back to its author with the message "rebase on main", by the reviewer or by the failing status.
-
-Claiming a task. Chats cannot see each other, so a task is claimed on GitHub: as its first action a chat pushes branch `feat/<lane>-<id>-<slug>` and opens a draft PR titled `[ID] ...`. If a branch or PR for that ID already exists, it stops and tells the owner. `scripts/status.py --ready` leaves out tasks with an open PR or branch.
-
-Each sandbox is a private machine, so no chat needs a worktree or a special database name. Each chat clones the repo, creates its own `.env` with dev and test values, and runs its own PostgreSQL. Hosted secrets, Neon strings and the owner's `.env.remote` are never given to a cloud session; tasks that need them (QA-01 database step, QA-16, QA-17) are run by the owner or by one session the owner trusts with a temporary value.
-
-Two review rules that keep this honest across accounts: the reviewer comment must name the reviewer session (its chat title or session id) and what it ran; and CI has a required check `review-gate` that fails unless the PR carries the comment and the label `reviewed`.
-
-If each cloud account is connected to a different GitHub user who is a collaborator on the repository, GitHub's own required approval can be switched on instead of the comment rule (setup guide S-10). If they all use the owner's GitHub user, it cannot.
-
-## 5. Task card format
-
-Every task in `03` is one row. The columns mean:
-
-- **ID**: lane code and number.
-- **Needs**: task IDs that must be on `main` first. Empty means ready after its wave opens.
-- **Build**: what to create or change, with paths. Spec sections to read are in brackets.
-- **Done when**: observable checks. If a command is named, run it and paste the result in the PR.
-
-A frontend task also carries the **UI checklist** (`05` §8). The reviewer for a UI task is a chat that did not write the page and checks it against that list, plus the screenshots the PR must attach.
-
-## 6. Pull request template (`.github/pull_request_template.md`)
-
-```
-Task:            <ID>
-Spec sections:   <list>
-What changed:    two or three sentences, plain
-How it was checked
-  - <command>  ->  <result>
-Rules touched:   <03 section numbers, or none>
-Docs updated:    <files, or none>
-Screenshots:     <360 px and 1024 px, UI tasks only>
-Open questions:  <or none>
-```
-
-## 7. Reviewer checklist (every PR)
-
-The reviewer works from the diff and the spec, not from the author's description. Findings are `blocking`, `should fix` or `note`. Any `blocking` stops the merge.
+The reviewer works from the local diff and the spec, not from the author’s description. Findings are `blocking`, `should fix` or `note`. Any `blocking` blocks local integration.
 
 Correctness
 - Behaviour matches the cited spec sections. Walk one failure path by hand.
@@ -183,7 +115,7 @@ Structure
 
 Cleanliness (section 9 of `01`)
 - No narrating comments, dead code, generic names, unused exports, leftover debug output.
-- Commit and PR text is specific and plain.
+- The commit message and handoff are specific and plain.
 
 UI tasks add `05` §8.
 

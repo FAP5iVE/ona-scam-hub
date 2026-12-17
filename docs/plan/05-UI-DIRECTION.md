@@ -1,6 +1,6 @@
 # 05 · UI direction
 
-The functional spec for the frontend is `09-FRONTEND-SPEC.md` and stays in force. This file decides how it looks and reads, so that independent chats produce one coherent, human-looking product and not a template. Where this file and `09` §7 overlap, this file is the detailed version.
+The functional spec for the frontend is `09-FRONTEND-SPEC.md` and stays in force. This file decides how it looks and reads, so that independent agents produce one coherent, human-looking product and not a template. Where this file and `09` §7 overlap, this file is the detailed version.
 
 ## 1. What this product is, visually
 
@@ -14,7 +14,7 @@ Consequences:
 
 ## 2. Tokens
 
-All colours and sizes are defined once as CSS variables and exposed to Tailwind through the theme. No hex value appears outside the tokens file (guard). Contrast ratios below were computed with the WCAG 2.x formula on 10 Dec 2026; chats re-check them in the token test.
+All colours and sizes are defined once as CSS variables and exposed to Tailwind through the theme. No hex value appears outside the tokens file (guard). Contrast ratios below were computed with the WCAG 2.x formula on 10 Dec 2026; agents re-check them in the token test.
 
 ### 2.1 Colour
 
@@ -106,17 +106,17 @@ Banned vocabulary anywhere in UI text and comments (guard checks `copy.ts`, page
 
 ## 7. UI consistency protocol (applies to every task that changes what the user sees)
 
-The risk with many chats is not ugly pages but pages that drift from each other. This protocol is how drift is prevented.
+The risk with many agents is not ugly pages but pages that drift from each other. This protocol is how drift is prevented.
 
 1. **Registry.** `docs/ui/patterns.md` lists every component and pattern: name, purpose, props, where it is used, the tokens it uses. Task FP-02 creates it. It is the only place components are discovered.
-2. **Find before building.** Before writing a page, the chat reads the registry and the nearest existing page of the same kind (a form page follows the login page; a list page follows the feed; a multi-step flow follows the appeal flow). The PR names the page it followed and the components it reused.
-3. **New component rule.** A new component needs a line in the PR saying why no registered component fits, and an entry in the registry. Extracting code into a shared component is a change request when it touches more than one lane's pages.
+2. **Find before building.** Before writing a page, the agent reads the registry and the nearest existing page of the same kind (a form page follows the login page; a list page follows the feed; a multi-step flow follows the appeal flow). The review record names the page it followed and the components it reused.
+3. **New component rule.** A new component needs a line in the review record saying why no registered component fits, and an entry in the registry. Extracting code into a shared component is a change request when it touches more than one lane's pages.
 4. **One decision, one place.** A value that two pages share (a message, a spacing, a label) moves to `copy.ts`, tokens or a component the second time it appears.
-5. **Task cards carry the checklist.** Section 8 is pasted into every UI task's brief; "see the preamble" is not allowed because a chat starting this task does not see it.
-6. **Independent check.** The reviewer is a chat that did not write the page. It opens the page at 360 px and 1024 px, tabs through it, reads it with the checklist, and reports differences from the reference page by role (heading, field, button, error, empty state).
+5. **Task cards carry the checklist.** Section 8 is pasted into every UI task's brief; "see the preamble" is not allowed because each agent needs its own acceptance criteria.
+6. **Independent check.** The reviewer is an agent that did not write the page. It opens the page at 360 px and 1024 px, tabs through it, reads it with the checklist, and reports differences from the reference page by role (heading, field, button, error, empty state).
 7. **Calibrate once.** At wave 2, before the first feature page is checked, the reviewer is tested: take a finished page, plant one deliberate difference (a different button label pattern, a raw hex, a pill), and confirm the reviewer reports it. If it does not, the reviewer brief is fixed first.
 
-## 8. UI checklist (paste into each UI task and PR)
+## 8. UI checklist (paste into each UI task and its review record)
 
 ```
 Reference page followed:  <path>            Components reused: <names>
