@@ -238,5 +238,18 @@ class EnvExampleTests(unittest.TestCase):
         self.assertNotIn("REMOTE_DATABASE_URL", names)
 
 
+class DoctorIsolationTests(unittest.TestCase):
+    def test_malformed_port_is_reported_without_showing_url(self):
+        findings = doctor.check_database("psql", LOCAL_URL.replace("5432", "wrong"), mock.Mock(), {})
+        self.assertEqual(findings[0].level, doctor.FAIL)
+        self.assertNotIn(PASSWORD, findings[0].text)
+
+    def test_client_overrides_and_raw_diagnostics_are_excluded(self):
+        runner = mock.Mock(return_value=doctor.Completed(2, "", "connection refused " + PASSWORD))
+        findings = doctor.check_database("psql", LOCAL_URL, runner, {"PGHOSTADDR": "192.0.2.1"})
+        self.assertNotIn("PGHOSTADDR", runner.call_args.args[1])
+        self.assertNotIn(PASSWORD, findings[0].text)
+
+
 if __name__ == "__main__":
     unittest.main()

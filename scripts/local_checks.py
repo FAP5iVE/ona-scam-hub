@@ -10,7 +10,12 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import unquote, urlsplit
+
+if __package__:
+    from .doctor import read_env_file
+else:
+    from doctor import read_env_file
 
 ROOT = Path(__file__).resolve().parents[1]
 GROUPS = ("secrets", "guards", "database", "backend", "frontend")
@@ -20,7 +25,7 @@ SECRET_PATTERNS = (
     re.compile(rb"-----BEGIN (?:[A-Z0-9]+ )?PRIVATE KEY-----"),
     re.compile(rb"\b(?:gh[pousr]_[A-Za-z0-9]{36,}|github_pat_[A-Za-z0-9_]{50,})\b"),
     re.compile(rb"\b(?:AKIA|ASIA)[A-Z0-9]{16}\b"),
-    re.compile(rb"^\s*(?:export\s+)?(?:DATABASE_URL|JWT_SECRET|PROXY_SHARED_SECRET|"
+    re.compile(rb"^\s*(?:export\s+)?(?:DATABASE_URL|TEST_DATABASE_URL|JWT_SECRET|PROXY_SHARED_SECRET|"
                rb"IDENTIFIER_HMAC_KEY|REMOTE_DATABASE_URL|[A-Z0-9_]*_PASSWORD)"
                rb"""\s*=\s*(?!\s*["']{2}\s*(?:#|$))[^\s#].*$"""),
 )
@@ -104,6 +109,9 @@ def scratch_environment(env: dict[str, str], database: str | None) -> dict[str, 
     if database.lower() in {"postgres", "template0", "template1", "ona_dev"}:
         return None
     try:
+        development = urlsplit(env.get("DATABASE_URL", ""))
+        if database in {unquote(development.path.removeprefix("/")), env.get("DB_NAME")}:
+            return None
         target = urlsplit(url)
         target.port  # Validate explicit port syntax without connecting.
     except ValueError:
@@ -130,7 +138,12 @@ def guard_checks(root: Path, env: dict[str, str]) -> int:
         report("BLOCKED", "guards: regression fixtures are missing")
         return MISSING
     fixtures = [sys.executable, "-m", "unittest", "discover", "-s", "scripts/guards_tests"]
-    return max(status, run_check("guard fixtures", fixtures, root, env))
+    guards = run_check("guard fixtures", fixtures, root, env)
+    if not any((root / "scripts/tests").glob("test*.py")):
+        report("BLOCKED", "tooling tests are missing")
+        return MISSING
+    tests = [sys.executable, "-m", "unittest", "discover", "-s", "scripts/tests"]
+    return max(status, guards, run_check("tooling tests", tests, root, env))
 
 
 def database_checks(
@@ -234,6 +247,16 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     env = dict(os.environ)
     if args.scratch_db:
+        path = ROOT / ".env"
+        if path.is_file():
+            try:
+                local = read_env_file(path)
+            except (OSError, UnicodeError):
+                report("BLOCKED", "cannot read .env")
+                return MISSING
+            for key in ("DATABASE_URL", "TEST_DATABASE_URL", "DB_NAME"):
+                if key in local:
+                    env.setdefault(key, local[key])
         env["IDENTIFIER_HMAC_KEY"] = secrets.token_hex(32)
     clean_env = no_database_env(env)
     selected = args.group or GROUPS
