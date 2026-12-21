@@ -62,7 +62,7 @@ The rows below come from `docs/plan/07-DECISIONS-DELTA.md` and Wave 0 work. This
 
 ## 4. Missing items and owner inputs
 
-The [decisions delta](plan/07-DECISIONS-DELTA.md) lists historical gaps and owner inputs. The [replacement resolution](change-requests/CR-001-missing-original-specs.md) supersedes the original-import dependency. I-2 keeps the D7 default and I-3 defers licensing; neither authorizes publication of real data.
+The [decisions delta](plan/07-DECISIONS-DELTA.md) lists historical gaps and owner inputs. The [replacement resolution](change-requests/CR-001-missing-original-specs.md) supersedes the original-import dependency. The owner confirmed [I-1](decisions/phone-rules.md) for synthetic development only. I-2 keeps the D7 default and I-3 defers licensing; neither authorizes publication of real data.
 
 | ID | New baseline decision | Reason |
 | --- | --- | --- |

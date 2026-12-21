@@ -91,8 +91,8 @@
   },
   {
     "type": "email",
-    "input": "a@b.test",
-    "expected": "a@b.test"
+    "input": "a@b.example.test",
+    "expected": "a@b.example.test"
   },
   {
     "type": "email",
