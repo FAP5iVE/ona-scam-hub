@@ -36,6 +36,8 @@ jobs:
         if: ${{ hashFiles('frontend/package.json') != '' }}
         with:
           node-version: "24"
+      - name: Install pinned contract check dependencies
+        run: python -m pip install -r scripts/requirements-checks.txt
       - name: Install pinned backend dependencies
         if: ${{ hashFiles('backend/requirements-dev.txt') != '' }}
         run: python -m pip install -r backend/requirements.txt -r backend/requirements-dev.txt
@@ -46,4 +48,4 @@ jobs:
           npm ci
           npm exec --offline -- playwright install --with-deps chromium
       - name: Run repository checks
-        run: python scripts/local_checks.py --scratch-db ona_ci_check
+        run: python scripts/check --scratch-db ona_ci_check
