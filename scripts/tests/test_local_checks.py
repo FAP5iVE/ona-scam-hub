@@ -230,3 +230,41 @@ class LocalReviewTest(unittest.TestCase):
         (self.root / "added.txt").write_text("not reviewed\n", encoding="utf-8")
         with self.assertRaisesRegex(local_review.ReviewError, "not clean"):
             self.verify()
+
+
+class WaveZeroChecks(unittest.TestCase):
+    def test_development_database_is_never_a_scratch_target(self):
+        env = {"TEST_DATABASE_URL": "postgresql://localhost/other_dev"}
+        for source in ({"DATABASE_URL": "postgresql://127.0.0.1/other%5Fdev"}, {"DB_NAME": "other_dev"}):
+            with self.subTest(source=source):
+                self.assertIsNone(local_checks.scratch_environment(env | source, "other_dev"))
+
+    def test_scratch_check_reads_only_local_database_settings_and_respects_process_override(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / ".env").write_text(
+                "TEST_DATABASE_URL=postgresql://localhost/ona_test\nJWT_SECRET=unused\n", encoding="utf-8",
+            )
+            with (
+                patch.object(local_checks, "ROOT", root),
+                patch.dict(os.environ, {}, clear=True),
+                patch.object(local_checks, "database_checks", return_value=0) as check,
+            ):
+                for name in ("ona_test", "other_test"):
+                    if name == "other_test":
+                        os.environ["TEST_DATABASE_URL"] = "postgresql://localhost/other_test"
+                    self.assertEqual(local_checks.main(["--group", "database", "--scratch-db", name]), 0)
+                    env = check.call_args.args[1]
+                    self.assertEqual(env["TEST_DATABASE_URL"], f"postgresql://localhost/{name}")
+                    self.assertNotIn("JWT_SECRET", env)
+
+    def test_each_guard_or_tooling_failure_blocks_the_group(self):
+        for failed in ("repository guards", "guard fixtures", "tooling tests"):
+            with self.subTest(failed=failed), patch.object(
+                local_checks, "run_check", side_effect=lambda label, *_: int(label == failed)
+            ):
+                self.assertEqual(local_checks.guard_checks(local_checks.ROOT, {}), 1)
+
+    def test_test_database_credentials_are_scanned(self):
+        self.assertEqual(local_checks.secret_lines(b"TEST_DATABASE_URL=postgresql://localhost/ona_test"), {1})
+        self.assertEqual(local_checks.secret_lines(b"TEST_DATABASE_URL="), set())

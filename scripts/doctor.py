@@ -179,12 +179,16 @@ class DatabaseTarget(NamedTuple):
 
 
 def parse_database_url(url: str) -> DatabaseTarget | None:
-    parts = urlsplit(url)
+    try:
+        parts = urlsplit(url)
+        port = str(parts.port or 5432)
+    except ValueError:
+        return None
     if parts.scheme not in ("postgresql", "postgres"):
         return None
     return DatabaseTarget(
         host=unquote(parts.hostname or ""),
-        port=str(parts.port or 5432),
+        port=port,
         user=unquote(parts.username or ""),
         password=unquote(parts.password or ""),
     )
@@ -202,11 +206,6 @@ def psql_args(psql: str, target: DatabaseTarget, database: str, sql: str) -> lis
     if target.user:
         args += ["-U", target.user]
     return args + ["-c", sql]
-
-
-def first_line(text: str) -> str:
-    lines = [line for line in text.strip().splitlines() if line.strip()]
-    return lines[0] if lines else "no message from psql"
 
 
 def server_version_finding(version_num: int) -> Finding:
@@ -240,7 +239,7 @@ def check_database(
             )
         ]
 
-    psql_env = dict(env)
+    psql_env = {key: value for key, value in env.items() if not key.upper().startswith("PG")}
     if target.password:
         psql_env["PGPASSWORD"] = target.password
 
@@ -250,15 +249,14 @@ def check_database(
     reached = query("postgres", "show server_version_num")
     number = reached.stdout.strip()
     if reached.returncode != 0 or not number.isdigit():
-        reason = first_line(reached.stderr)
+        reason = "connection refused" if "connection refused" in reached.stderr.lower() else "check login and port"
         return [Finding(FAIL, f"cannot reach the PostgreSQL server: {reason}")]
     findings = [server_version_finding(int(number))]
 
     scratch = f"ona_doctor_{secrets.token_hex(4)}"
     created = query("postgres", f'create database "{scratch}"')
     if created.returncode != 0:
-        reason = first_line(created.stderr)
-        findings.append(Finding(FAIL, f"cannot create a scratch database: {reason}"))
+        findings.append(Finding(FAIL, "cannot create a scratch database, check CREATEDB permission"))
         return findings
     findings.append(Finding(OK, "can create a scratch database"))
     try:
@@ -267,8 +265,7 @@ def check_database(
             if made.returncode == 0:
                 findings.append(Finding(OK, f"extension {extension} can be created"))
             else:
-                reason = first_line(made.stderr)
-                text = f"extension {extension} cannot be created: {reason}"
+                text = f"extension {extension} cannot be created"
                 findings.append(Finding(FAIL, text))
     finally:
         cleanup = f'drop database if exists "{scratch}" with (force)'
