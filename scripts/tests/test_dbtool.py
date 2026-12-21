@@ -119,11 +119,15 @@ class DbtoolTests(unittest.TestCase):
         self.assertEqual(dbtool.main(["seed", "--remote", "--bulk"]), 1)
         self.environment["CI"] = "true"
         self.assertEqual(dbtool.main(["seed", "--bulk"]), 1)
+        del self.environment["CI"]
+        self.environment["ENV"] = "test"
+        self.assertEqual(dbtool.main(["seed", "--bulk"]), 1)
         self.subprocess.assert_not_called()
 
     def test_refuses_destructive_remote_operations(self):
         self.assertEqual(dbtool.main(["rebuild", "--remote"]), 1)
         self.assertEqual(dbtool.main(["drop", "--remote"]), 1)
+        self.assertEqual(dbtool.main(["test", "--remote"]), 1)
         self.subprocess.assert_not_called()
 
     def test_password_is_not_in_command_arguments_or_failed_diagnostics(self):
