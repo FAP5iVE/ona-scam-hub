@@ -1,6 +1,6 @@
-# D-PHONE-01 · Malawi phone rules (draft)
+# D-PHONE-01 · Malawi phone rules
 
-Status: replacement baseline for synthetic development (I-1). This is a new product decision, not the original note. Real-number processing is outside the approved release scope.
+Status: The owner confirmed I-1 for synthetic development only. This replacement decision permits simulated identifiers and mock delivery. It does not authorize real reports, real subscriber data or message delivery.
 
 ## v1 scope
 
