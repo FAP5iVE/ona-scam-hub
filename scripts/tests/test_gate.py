@@ -1,0 +1,113 @@
+import contextlib
+import io
+import json
+import shutil
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+from scripts import gate, status
+
+
+class SharedCases(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.root = Path(folder.name)
+        shutil.copytree(gate.ROOT / "shared", self.root / "shared")
+        spec = Path("docs/spec/09-FRONTEND-SPEC.md")
+        (self.root / spec.parent).mkdir(parents=True)
+        shutil.copyfile(gate.ROOT / spec, self.root / spec)
+        self.enterContext(patch.object(gate, "ROOT", self.root))
+        self.assertTrue(gate.shared_files_valid())
+
+    def test_nonempty_but_changed_wording_fails(self):
+        path = self.root / "shared/public-copy.json"
+        copy = json.loads(path.read_text(encoding="utf-8"))
+        copy["UNKNOWN"] = "Changed wording"
+        path.write_text(json.dumps(copy), encoding="utf-8")
+        self.assertFalse(gate.shared_files_valid())
+
+    def test_an_identifier_type_needs_both_acceptance_and_rejection_examples(self):
+        path = self.root / "shared/normalization-cases.json"
+        cases = json.loads(path.read_text(encoding="utf-8"))
+        for case in cases:
+            if case["type"] == "social":
+                case.pop("expected", None)
+                case["error"] = "invalid_social"
+        path.write_text(json.dumps(cases), encoding="utf-8")
+        self.assertFalse(gate.shared_files_valid())
+
+    def test_canonical_contact_values_stay_in_the_fixture_namespace(self):
+        for kind, value in (
+            ("phone", "+26500000"), ("website", "other.test"), ("email", "user@other.test"),
+            ("email", "example.test"), ("social", " "),
+        ):
+            with self.subTest(kind=kind):
+                self.assertFalse(gate.synthetic_value(kind, value))
+
+
+class GroundHistory(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.root = Path(folder.name)
+        self.git("init", "-q", "-b", "main")
+        self.git("config", "user.name", "Local reviewer")
+        self.git("config", "user.email", "review@example.test")
+        self.git("config", "commit.gpgsign", "false")
+        self.enterContext(contextlib.redirect_stderr(io.StringIO()))
+
+    def git(self, *args):
+        subprocess.run(["git", *args], cwd=self.root, check=True)
+
+    def record(self, *trailers):
+        self.git("commit", "-q", "--allow-empty", "-m", "review", "-m", "\n".join(trailers))
+
+    def test_gate_must_follow_all_task_trailers_on_main(self):
+        self.record("Gate: G0")
+        self.record(*(f"Task: {name}" for name in sorted(status.GROUND - {"ARC-09"})))
+        self.assertFalse(gate.acceptance_ready(self.root))
+        self.record("Task: ARC-09", "Task: G0")
+        self.assertTrue(gate.acceptance_ready(self.root))
+        self.assertNotIn("G0", status.completed_on_main(self.root))
+        self.record("Gate: G0")
+        self.assertIn("G0", status.completed_on_main(self.root))
+        (self.root / "unreviewed").touch()
+        self.assertFalse(gate.acceptance_ready(self.root))
+
+    def test_owner_input_cannot_replace_a_missing_task(self):
+        card, = status.parse_cards("## Wave 0\n| ARC-08 | ARC-02, I-1 | Shared | Done |")
+        self.assertEqual(status.classify(card, set(), set(), {"ARC-02", "I-1"}), ("blocked", "ARC-02"))
+
+    def test_branch_claims_and_gate_control_the_ready_list(self):
+        plan = self.root / "docs/plan/03-IMPLEMENTATION-PLAN.md"
+        plan.parent.mkdir(parents=True)
+        plan.write_text("## Wave 1\n| BP-01 | G0 | API | Done |\n| DB-01 | G0 | SQL | Done |\n", encoding="utf-8")
+        self.git("add", ".")
+        self.record(*(f"Task: {name}" for name in sorted(status.GROUND)))
+        self.git("branch", "feat/db-01-extensions")
+        with patch.object(status, "ROOT", self.root), contextlib.redirect_stdout(io.StringIO()) as output:
+            self.assertEqual(status.main(["--ready"]), 0)
+            self.assertEqual(output.getvalue(), "")
+            self.record("Gate: G0")
+            self.assertEqual(status.main(["--ready"]), 0)
+            self.assertEqual(output.getvalue(), "BP-01  wave 1  ready\n")
+
+
+class GateCommand(unittest.TestCase):
+    def test_failed_checks_cannot_be_overridden_by_owner_confirmation(self):
+        args = ["0", "--scratch-db", "ona_test", "--confirm-owner-checks"]
+        with (
+            contextlib.redirect_stdout(io.StringIO()),
+            patch.object(gate, "shared_files_valid", return_value=True),
+            patch.object(gate, "acceptance_ready", return_value=True) as approval,
+            patch.object(gate, "run", side_effect=[True, False, False, True, True, True]),
+        ):
+            self.assertEqual(gate.main(args), 1)
+            self.assertEqual(gate.main(args), 1)
+            approval.assert_not_called()
+            self.assertEqual(gate.main(args), 0)
+            approval.assert_called_once()

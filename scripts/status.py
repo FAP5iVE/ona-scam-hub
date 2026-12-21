@@ -11,6 +11,7 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[1]
+GROUND = {f"ARC-{number:02}" for number in range(1, 11)}
 WAVE = re.compile(r"^## Wave ([0-8])\b")
 ROW = re.compile(r"^\| ([A-Z]+-\d{2}) \| ([^|]+) \|")
 NEED = re.compile(r"\b(?:[A-Z]+-\d{2}|G[0-8]|[IS]-\d+)\b")
@@ -46,10 +47,25 @@ def git(root: Path, *args: str) -> str:
     return subprocess.check_output(["git", *args], cwd=root, text=True, encoding="utf-8")
 
 
+def completed_on_main(root: Path) -> set[str]:
+    history = git(root, "log", "--reverse", "--topo-order", "--format=%(trailers:key=Task,key=Gate)", "main")
+    completed = set()
+    for line in history.splitlines():
+        key, _, value = line.partition(":")
+        name = value.strip()
+        if key.lower() == "task" and re.fullmatch(r"[A-Z]+-\d{2}", name):
+            completed.add(name)
+        elif key.lower() == "gate" and re.fullmatch(r"G[0-8]", name):
+            # A premature G0 must not activate when a missing card lands later.
+            if name != "G0" or GROUND <= completed:
+                completed.add(name)
+    return completed
+
+
 def classify(task: Task, completed: set[str], claimed: set[str], confirmed: set[str]) -> tuple[str, str]:
     if task.name in completed:
         return "done", ""
-    needed = set(task.needs) - completed - confirmed
+    needed = set(task.needs) - completed - {name for name in confirmed if re.fullmatch(r"[IS]-\d+", name)}
     if task.wave and f"G{task.wave - 1}" not in completed:
         needed.add(f"G{task.wave - 1}")
     if task.owner_decision and task.name not in confirmed:
@@ -70,7 +86,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     try:
         plan = (ROOT / "docs/plan/03-IMPLEMENTATION-PLAN.md").read_text(encoding="utf-8")
-        completed = set(git(ROOT, "log", "main", "--format=%(trailers:key=Task,key=Gate,valueonly)").split())
+        completed = completed_on_main(ROOT)
         branches = git(ROOT, "for-each-ref", "--format=%(refname:short)", "refs/heads/")
     except (OSError, subprocess.CalledProcessError):
         sys.stderr.write("Could not read the task cards or local main history.\n")
