@@ -1,6 +1,6 @@
 # Dependencies
 
-The allow-list for every package the project installs (CON-01). `scripts/guards.py` compares the manifests (`backend/requirements*.txt`, `frontend/package.json`) with the Package column, so a package that is not listed here fails CI.
+The allow-list for every package the project installs (CON-01). `scripts/guards.py` compares the manifests (`scripts/requirements*.txt`, `backend/requirements*.txt`, `frontend/package.json`) with the Package column, so a package that is not listed here fails CI.
 
 Adding a package is a request, not an edit (`docs/plan/01-AGENT-RULES.md` §6). Submit a local change to this file alone, recording the name, exact version, what it is for, why the standard library or a listed package is not enough, licence, and the audit result (`pip-audit` or `npm audit`). The owner approves it before local integration.
 

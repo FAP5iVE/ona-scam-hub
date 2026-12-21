@@ -265,15 +265,17 @@ def dependency_findings(root: Path) -> Iterable[tuple[str, int]]:
     packages = register.read_text(encoding="utf-8")
     allowed = set(re.findall(r"^\|\s*`([^`]+)`\s*\|", packages, re.MULTILINE))
     allowed_python = {re.sub(r"[-_.]+", "-", name).lower() for name in allowed}
-    requirements = sorted((root / "backend").glob("requirements*.txt"))
-    includes = {path.name for path in requirements}
-    for path in requirements:
+    requirements = {
+        path for folder in ("backend", "scripts")
+        for path in (root / folder).glob("requirements*.txt")
+    }
+    for path in sorted(requirements):
         for line_number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
             entry = line.strip()
             if not entry or entry.startswith("#"):
                 continue
             include = re.fullmatch(r"(?:-r|--requirement)\s+(\S+)(?:\s+#.*)?", entry)
-            if include and include[1] in includes:
+            if include and Path(include[1]).name == include[1] and path.with_name(include[1]) in requirements:
                 continue
             package = re.match(r"([A-Za-z0-9_.-]+)(?:\[([A-Za-z0-9_., -]+)\])?", entry)
             if package:
