@@ -1,0 +1,11 @@
+{
+  "status": 202,
+  "headers": {
+    "X-Request-ID": "mock-requestOtp-success",
+    "Cache-Control": "no-store",
+    "Content-Type": "application/json"
+  },
+  "body": {
+    "status": "accepted"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "status": 200,
+  "headers": {
+    "X-Request-ID": "mock-lookup-under_appeal",
+    "Cache-Control": "no-store",
+    "Content-Type": "application/json"
+  },
+  "body": {
+    "status": "UNDER_APPEAL",
+    "message": "A warning for this identifier is being reviewed on appeal.",
+    "appeal_available": false,
+    "links": {
+      "how_it_works": "/how-it-works"
+    }
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "status": 403,
+  "headers": {
+    "X-Request-ID": "mock-createMerchant-unverified_phone",
+    "Cache-Control": "no-store",
+    "Content-Type": "application/json"
+  },
+  "body": {
+    "error": {
+      "code": "unverified_phone",
+      "message": "Verify your phone before using this feature.",
+      "request_id": "mock-createMerchant-unverified_phone"
+    }
+  }
+}

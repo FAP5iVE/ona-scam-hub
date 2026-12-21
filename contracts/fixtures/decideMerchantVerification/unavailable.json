@@ -1,0 +1,15 @@
+{
+  "status": 503,
+  "headers": {
+    "X-Request-ID": "mock-decideMerchantVerification-unavailable",
+    "Cache-Control": "no-store",
+    "Content-Type": "application/json"
+  },
+  "body": {
+    "error": {
+      "code": "unavailable",
+      "message": "The service is not ready. Try again shortly.",
+      "request_id": "mock-decideMerchantVerification-unavailable"
+    }
+  }
+}

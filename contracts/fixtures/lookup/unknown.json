@@ -1,0 +1,16 @@
+{
+  "status": 200,
+  "headers": {
+    "X-Request-ID": "mock-lookup-unknown",
+    "Cache-Control": "no-store",
+    "Content-Type": "application/json"
+  },
+  "body": {
+    "status": "UNKNOWN",
+    "message": "No public reports meet our warning criteria for this identifier.",
+    "appeal_available": false,
+    "links": {
+      "how_it_works": "/how-it-works"
+    }
+  }
+}

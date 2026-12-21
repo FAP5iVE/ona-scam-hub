@@ -1,0 +1,15 @@
+{
+  "status": 409,
+  "headers": {
+    "X-Request-ID": "mock-decideReport-claim_conflict",
+    "Cache-Control": "no-store",
+    "Content-Type": "application/json"
+  },
+  "body": {
+    "error": {
+      "code": "claim_conflict",
+      "message": "That review claim is no longer available.",
+      "request_id": "mock-decideReport-claim_conflict"
+    }
+  }
+}

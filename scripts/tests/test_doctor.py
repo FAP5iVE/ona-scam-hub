@@ -175,7 +175,7 @@ class DatabaseTests(unittest.TestCase):
             [
                 'create extension "pgcrypto"',
                 'create extension "pg_trgm"',
-                f'drop database if exists "{scratch}"',
+                f'drop database if exists "{scratch}" with (force)',
             ],
         )
 
@@ -185,6 +185,21 @@ class DatabaseTests(unittest.TestCase):
         failed = [f.text for f in findings if f.level == doctor.FAIL]
         self.assertIn("pg_trgm", failed[0])
         self.assertTrue(runner.statements()[-1].startswith("drop database"))
+
+    def test_cleanup_retries_the_same_scratch_database_once(self):
+        psql = FakePsql()
+        drops = []
+
+        def run(args, env):
+            if args[-1].startswith("drop database"):
+                drops.append(args[-1])
+                if len(drops) == 1:
+                    return doctor.Completed(1, "", "temporary failure")
+            return psql(args, env)
+
+        findings = doctor.check_database("psql", LOCAL_URL, run, {})
+        self.assertEqual(drops, [psql.statements()[-1]] * 2)
+        self.assertFalse(any("was left behind" in finding.text for finding in findings))
 
     def test_the_password_goes_in_the_environment_never_in_the_arguments(self):
         runner = FakePsql()

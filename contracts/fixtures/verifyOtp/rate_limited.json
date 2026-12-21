@@ -1,0 +1,16 @@
+{
+  "status": 429,
+  "headers": {
+    "X-Request-ID": "mock-verifyOtp-rate_limited",
+    "Cache-Control": "no-store",
+    "Retry-After": "30",
+    "Content-Type": "application/json"
+  },
+  "body": {
+    "error": {
+      "code": "rate_limited",
+      "message": "Too many requests. Wait and try again.",
+      "request_id": "mock-verifyOtp-rate_limited"
+    }
+  }
+}

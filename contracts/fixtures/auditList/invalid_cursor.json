@@ -1,0 +1,15 @@
+{
+  "status": 400,
+  "headers": {
+    "X-Request-ID": "mock-auditList-invalid_cursor",
+    "Cache-Control": "no-store",
+    "Content-Type": "application/json"
+  },
+  "body": {
+    "error": {
+      "code": "invalid_cursor",
+      "message": "This page reference is invalid. Start from the first page.",
+      "request_id": "mock-auditList-invalid_cursor"
+    }
+  }
+}

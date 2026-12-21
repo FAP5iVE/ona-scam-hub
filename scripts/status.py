@@ -1,0 +1,91 @@
+"""Report task readiness using local main and local task branches."""
+
+from __future__ import annotations
+
+import argparse
+import re
+import subprocess
+import sys
+from dataclasses import dataclass
+from pathlib import Path
+
+
+ROOT = Path(__file__).resolve().parents[1]
+WAVE = re.compile(r"^## Wave ([0-8])\b")
+ROW = re.compile(r"^\| ([A-Z]+-\d{2}) \| ([^|]+) \|")
+NEED = re.compile(r"\b(?:[A-Z]+-\d{2}|G[0-8]|[IS]-\d+)\b")
+RANGE = re.compile(r"\b([A-Z]+)-(\d{2})\s*\.\.\s*\1-(\d{2})\b")
+CLAIM = re.compile(r"^(?:feat|fix|docs|chore|agents)/([a-z]+-\d{2})(?:[-/]|$)")
+
+
+@dataclass(frozen=True)
+class Task:
+    name: str
+    wave: int
+    needs: frozenset[str]
+    owner_decision: bool
+
+
+def parse_cards(markdown: str) -> list[Task]:
+    wave = None
+    tasks = []
+    for line in markdown.splitlines():
+        if match := WAVE.match(line):
+            wave = int(match[1])
+        elif line.startswith("## "):
+            wave = None
+        elif wave is not None and (row := ROW.match(line)):
+            names = set(NEED.findall(row[2]))
+            for lane, first, last in RANGE.findall(row[2]):
+                names.update(f"{lane}-{number:02d}" for number in range(int(first), int(last) + 1))
+            tasks.append(Task(row[1], wave, frozenset(names), "owner opens" in row[2].lower()))
+    return tasks
+
+
+def git(root: Path, *args: str) -> str:
+    return subprocess.check_output(["git", *args], cwd=root, text=True, encoding="utf-8")
+
+
+def classify(task: Task, completed: set[str], claimed: set[str], confirmed: set[str]) -> tuple[str, str]:
+    if task.name in completed:
+        return "done", ""
+    needed = set(task.needs) - completed - confirmed
+    if task.wave and f"G{task.wave - 1}" not in completed:
+        needed.add(f"G{task.wave - 1}")
+    if task.owner_decision and task.name not in confirmed:
+        needed.add("owner approval")
+    if needed:
+        return "blocked", ", ".join(sorted(needed))
+    if task.name in claimed:
+        return "claimed", "local branch"
+    return "ready", ""
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--ready", action="store_true", help="hide claimed or blocked tasks")
+    parser.add_argument("--lane", help="filter to a lane, such as ARC")
+    parser.add_argument("--wave", type=int, choices=range(9))
+    parser.add_argument("--confirm", action="append", default=[], help="known owner input, such as I-1")
+    args = parser.parse_args(argv)
+    try:
+        plan = (ROOT / "docs/plan/03-IMPLEMENTATION-PLAN.md").read_text(encoding="utf-8")
+        completed = set(git(ROOT, "log", "main", "--format=%(trailers:key=Task,key=Gate,valueonly)").split())
+        branches = git(ROOT, "for-each-ref", "--format=%(refname:short)", "refs/heads/")
+    except (OSError, subprocess.CalledProcessError):
+        sys.stderr.write("Could not read the task cards or local main history.\n")
+        return 1
+    claimed = {match[1].upper() for branch in branches.splitlines() if (match := CLAIM.match(branch))}
+    for task in parse_cards(plan):
+        if args.lane and not task.name.startswith(args.lane.upper() + "-"):
+            continue
+        if args.wave is not None and task.wave != args.wave:
+            continue
+        state, detail = classify(task, completed, claimed, set(args.confirm))
+        if not args.ready or state == "ready":
+            sys.stdout.write(f"{task.name}  wave {task.wave}  {state}{': ' + detail if detail else ''}\n")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -1,11 +1,7 @@
-# SHA-256 of every file in docs/spec/, in sha256sum format.
-# Check with: cd docs/spec && sha256sum -c SPEC-HASHES.txt
-#
-# The six original specs are not in the repository yet (CR-001), so no hash can
-# be written. When they are added, replace the list below with one line per file.
-#   03-PRODUCT-RULES.md
-#   04-DB-SPEC.md
-#   06-BACKEND-SPEC.md
-#   07-API-CONTRACT.md
-#   09-FRONTEND-SPEC.md
-#   13-QUALITY-SECURITY-DEPLOY.md
+# SHA-256 of the replacement baseline authorized 20 Dec 2026 (CR-001).
+6941cb1e5f87e0f872fc8da1e9134bf388465406812b4c6b64ebc7fcee9472eb  03-PRODUCT-RULES.md
+42179e9b48ebc98e5f7595fcf5e334f97e8259028d75001b3f5e362341141991  04-DB-SPEC.md
+db1a2b01f464187ea9a6c436443ae60ee6774508fc6c7df893476381fe45071a  06-BACKEND-SPEC.md
+0e1f3ddce00b21f9269c7c9cdd18948fabd6d0669a3e368b7fa15012d5c404be  07-API-CONTRACT.md
+8836619da9cb5a7aff2ec263a611434cb665623d0b1f86bb97223b054c61f3be  09-FRONTEND-SPEC.md
+86bdb7dd39d886888b51c5905f57e3c1e56ff86404c28882c7e32ecc66ece894  13-QUALITY-SECURITY-DEPLOY.md

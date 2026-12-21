@@ -1,0 +1,15 @@
+{
+  "status": 200,
+  "headers": {
+    "X-Request-ID": "mock-listBrands-success",
+    "Content-Type": "application/json"
+  },
+  "body": {
+    "items": [
+      {
+        "id": "1",
+        "name": "Example Mobile Money"
+      }
+    ]
+  }
+}

@@ -187,4 +187,4 @@ Dates assume the Squad profile (four agents) and a daily owner review. They move
 | Individual exams, remedial rule, teach-back, explain-back, partner-slice questions | replaced by automated gates and independent review; the owner's understanding is served by the wave 8 walkthrough |
 | Two-person split `15` and per-person deployments (D12, D13) | one owner, lanes instead; one deployment (decision X11) |
 
-Everything else in the original specs applies as written.
+Everything else in the replacement specs applies as written.

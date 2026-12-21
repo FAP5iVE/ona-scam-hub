@@ -271,8 +271,8 @@ def check_database(
                 text = f"extension {extension} cannot be created: {reason}"
                 findings.append(Finding(FAIL, text))
     finally:
-        dropped = query("postgres", f'drop database if exists "{scratch}"')
-        if dropped.returncode != 0:
+        cleanup = f'drop database if exists "{scratch}" with (force)'
+        if query("postgres", cleanup).returncode and query("postgres", cleanup).returncode:
             text = f"scratch database {scratch} was left behind; drop it by hand."
             findings.append(Finding(WARN, text))
     return findings

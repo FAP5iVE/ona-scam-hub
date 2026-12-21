@@ -1,0 +1,15 @@
+{
+  "status": 404,
+  "headers": {
+    "X-Request-ID": "mock-listReviews-not_found",
+    "Cache-Control": "no-store",
+    "Content-Type": "application/json"
+  },
+  "body": {
+    "error": {
+      "code": "not_found",
+      "message": "We could not find that record.",
+      "request_id": "mock-listReviews-not_found"
+    }
+  }
+}

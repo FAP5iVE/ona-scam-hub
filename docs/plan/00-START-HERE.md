@@ -23,6 +23,8 @@ The owner also keeps two local guides: `OWNER-SETUP-GUIDE.md` and `HOW-TO-RUN-TH
 
 ## Which specifications count
 
-The original product rules (03), database spec (04), backend spec (06), API contract (07), frontend spec (09) and quality/security/deploy checklist (13) remain authoritative. ARC-02 must import them unchanged and record their hashes. [CR-001](../change-requests/CR-001-missing-original-specs.md) records the missing originals, including the original decisions file (12); the task cards are not replacements. The [decision log](../decisions.md) records subsequent decisions.
+The owner authorized a replacement baseline for the unavailable original specs. The [product rules](../spec/03-PRODUCT-RULES.md), [database spec](../spec/04-DB-SPEC.md), [backend spec](../spec/06-BACKEND-SPEC.md), [API contract](../spec/07-API-CONTRACT.md), [frontend spec](../spec/09-FRONTEND-SPEC.md) and [quality/security/deploy spec](../spec/13-QUALITY-SECURITY-DEPLOY.md) now govern implementation. Their [hashes](../spec/SPEC-HASHES.txt) identify the new baseline, not the originals. [CR-001](../change-requests/CR-001-missing-original-specs.md) preserves the history. The [decision log](../decisions.md) replaces the unavailable original decisions file (12).
+
+See [architecture](../ARCHITECTURE.md) for the request path, [contributing](../CONTRIBUTING.md) for local checks and review, and the [UI pattern registry](../ui/patterns.md) for component ownership.
 
 The original calendar, learner exercises, two-person split and tracker are retired. Progress comes from reviewed local Git history and gate checks, not from dates or a manually edited checklist.

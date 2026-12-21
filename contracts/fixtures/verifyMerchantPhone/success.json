@@ -1,0 +1,15 @@
+{
+  "status": 200,
+  "headers": {
+    "X-Request-ID": "mock-verifyMerchantPhone-success",
+    "Cache-Control": "no-store",
+    "Content-Type": "application/json"
+  },
+  "body": {
+    "slug": "example-retailer",
+    "name": "Example Retailer",
+    "badge": "phone_verified",
+    "description": "A synthetic merchant profile.",
+    "phone_status": "UNKNOWN"
+  }
+}

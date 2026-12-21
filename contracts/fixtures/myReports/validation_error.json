@@ -1,0 +1,15 @@
+{
+  "status": 422,
+  "headers": {
+    "X-Request-ID": "mock-myReports-validation_error",
+    "Cache-Control": "no-store",
+    "Content-Type": "application/json"
+  },
+  "body": {
+    "error": {
+      "code": "validation_error",
+      "message": "Check your input and try again.",
+      "request_id": "mock-myReports-validation_error"
+    }
+  }
+}

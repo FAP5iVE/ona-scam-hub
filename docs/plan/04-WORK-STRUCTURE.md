@@ -33,7 +33,7 @@ shared/             normalization-cases.json  public-copy.json  synthetic.md
 tools/mock-api/     zero-dependency Node server that serves contracts/fixtures
 scripts/            dbtool.py doctor.py check guards.py gate.py status.py contract_coverage.py ...
 docs/
-  spec/             03 04 06 07 09 13 (original files, byte-identical, hashes in SPEC-HASHES.txt)
+  spec/             03 04 06 07 09 13 (replacement baseline, hashes in SPEC-HASHES.txt)
   plan/             00-08 of this pack
   ui/               patterns.md  (living component and pattern registry)
   decisions.md  DEPENDENCIES.md  VERSIONS.md  ARCHITECTURE.md  SECURITY.md

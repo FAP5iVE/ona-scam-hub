@@ -3,8 +3,11 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import ipaddress
+import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -22,7 +25,7 @@ URL_OPTIONS = {
     "channel_binding": "PGCHANNELBINDING",
     "connect_timeout": "PGCONNECT_TIMEOUT",
 }
-LEDGER_BLOCKER = "Migration tracking requires the original DB spec §1 (CR-001)."
+MIGRATION_NAME = re.compile(r"([0-9]{3})_[a-z0-9]+(?:_[a-z0-9]+)*\.sql")
 
 
 class DbtoolError(Exception):
@@ -37,6 +40,29 @@ class Target:
     user: str
     password: str
     options: dict[str, str]
+
+
+@dataclass(frozen=True)
+class Migration:
+    version: int
+    filename: str
+    sha256: str
+    sql: str
+
+
+def load_migrations(root: Path) -> list[Migration]:
+    migrations = []
+    for version, path in enumerate(sorted((root / "db/migrations").glob("*.sql")), 1):
+        match = MIGRATION_NAME.fullmatch(path.name)
+        if not match or int(match[1]) != version or path.is_symlink():
+            raise DbtoolError(f"Invalid or out-of-order migration filename: {path.name}.")
+        try:
+            contents = path.read_bytes()
+            sql = contents.decode("utf-8")
+        except (OSError, UnicodeError):
+            raise DbtoolError(f"Cannot read migration {path.name} as UTF-8.") from None
+        migrations.append(Migration(version, path.name, hashlib.sha256(contents).hexdigest(), sql))
+    return migrations
 
 
 def from_url(url: str) -> Target:
@@ -185,6 +211,45 @@ class Psql:
         return major
 
 
+def applied_count(psql: Psql, migrations: list[Migration]) -> int:
+    output = psql.run(
+        psql.database, ["-f", "-"], "Read migration ledger",
+        stdin=(
+            "SELECT to_regclass('public.schema_migrations') IS NOT NULL AS ledger_exists \\gset\n"
+            "\\if :ledger_exists\n"
+            "SELECT COALESCE(json_agg(json_build_array(version, filename, sha256) "
+            "ORDER BY version), '[]'::json) FROM public.schema_migrations;\n"
+            "\\else\nSELECT '[]';\n\\endif\n"
+        ),
+    )
+    try:
+        rows = json.loads(output)
+    except ValueError:
+        raise DbtoolError("PostgreSQL did not return a valid migration ledger.") from None
+    expected = [[migration.version, migration.filename, migration.sha256] for migration in migrations]
+    if not isinstance(rows, list) or rows != expected[:len(rows)]:
+        raise DbtoolError("Migration ledger does not match the checkout; restore the applied files.")
+    return len(rows)
+
+
+def apply_migration(psql: Psql, migration: Migration) -> None:
+    psql.run(
+        psql.database,
+        ["--single-transaction", "-v", f"migration_version={migration.version}",
+         "-v", f"migration_filename={migration.filename}",
+         "-v", f"migration_sha256={migration.sha256}", "-f", "-"],
+        f"Apply {migration.filename}",
+        stdin=(
+            "SELECT pg_advisory_xact_lock(8614219);\n"
+            + migration.sql
+            + "\nSELECT 1 / (EXISTS (SELECT 1 FROM public.schema_migrations "
+            "WHERE version = :'migration_version'::integer AND filename = :'migration_filename' "
+            "AND sha256 = :'migration_sha256'))::integer;\n"
+        ),
+    )
+    sys.stdout.write(f"Migration applied: {migration.filename}\n")
+
+
 def run_command(
     args: argparse.Namespace, root: Path, environment: Mapping[str, str]
 ) -> None:
@@ -196,9 +261,15 @@ def run_command(
     if args.bulk and (values.get("CI") or values.get("ENV") == "test"):
         raise DbtoolError("Bulk seeds cannot run in CI or tests (CON-14).")
 
-    migrations = sorted((root / "db" / "migrations").glob("*.sql"))
-    if args.command == "apply" or (migrations and args.command in {"rebuild", "status"}):
-        raise DbtoolError(LEDGER_BLOCKER)
+    migrations = load_migrations(root) if args.command in {"apply", "rebuild", "status"} else []
+    selected = None
+    if args.command == "apply":
+        allowed = (root / "db/migrations").resolve()
+        if args.file.parent != Path(".") and args.file.resolve().parent != allowed:
+            raise DbtoolError("Apply accepts only an SQL file under db/migrations.")
+        selected = next((migration for migration in migrations if migration.filename == args.file.name), None)
+        if selected is None:
+            raise DbtoolError("Apply accepts only a migration in this checkout.")
 
     maintenance = args.command in {"rebuild", "drop"}
     if maintenance and target.database in SYSTEM_DATABASES:
@@ -216,9 +287,19 @@ def run_command(
                 "postgres", database_arg, "Create database",
                 stdin='CREATE DATABASE :"db_name";\n',
             )
-            sys.stdout.write("Database rebuilt. No migrations found.\n")
+            for migration in migrations:
+                apply_migration(psql, migration)
+            sys.stdout.write(f"Database rebuilt through migration {len(migrations):03d}.\n")
         else:
             sys.stdout.write("Database dropped.\n")
+    elif selected is not None:
+        applied = applied_count(psql, migrations)
+        if selected.version <= applied:
+            sys.stdout.write(f"Migration already applied: {selected.filename}\n")
+        elif selected.version == applied + 1:
+            apply_migration(psql, selected)
+        else:
+            raise DbtoolError("Apply the earlier migrations first.")
     elif args.command == "seed":
         seed_name = "demo_seed.sql" if args.remote else "dev_seed.sql"
         seed_dir = root / "db" / "seed"
@@ -248,7 +329,8 @@ def run_command(
         if fail_count:
             raise DbtoolError(f"{fail_count} SQL test file(s) reported a failure.")
     else:
-        sys.stdout.write(f"PostgreSQL {major} is reachable. No migrations found.\n")
+        applied = applied_count(psql, migrations)
+        sys.stdout.write(f"PostgreSQL {major} is reachable. {applied}/{len(migrations)} migrations applied.\n")
 
 
 def main(argv: list[str] | None = None) -> int:

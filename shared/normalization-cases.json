@@ -1,0 +1,272 @@
+[
+  {
+    "type": "phone",
+    "input": "+265000000001",
+    "expected": "+265000000001"
+  },
+  {
+    "type": "phone",
+    "input": "+265 000 000 002",
+    "expected": "+265000000002"
+  },
+  {
+    "type": "phone",
+    "input": "00265000000003",
+    "expected": "+265000000003"
+  },
+  {
+    "type": "phone",
+    "input": "0000000004",
+    "expected": "+265000000004"
+  },
+  {
+    "type": "phone",
+    "input": "+265 (000) 000-005",
+    "expected": "+265000000005"
+  },
+  {
+    "type": "phone",
+    "input": "＋２６５ ０００ ０００ ００６",
+    "error": "invalid_phone"
+  },
+  {
+    "type": "phone",
+    "input": "+٢٦٥ ٠٠٠ ٠٠٠ ٠٠٧",
+    "expected": "+265000000007"
+  },
+  {
+    "type": "phone",
+    "input": "  +265 000 000 008  ",
+    "expected": "+265000000008"
+  },
+  {
+    "type": "phone",
+    "input": "000000009",
+    "error": "invalid_phone"
+  },
+  {
+    "type": "phone",
+    "input": "+265 (000 000-010",
+    "error": "invalid_phone"
+  },
+  {
+    "type": "phone",
+    "input": "+265 000 000 abc",
+    "error": "invalid_phone"
+  },
+  {
+    "type": "phone",
+    "input": "112",
+    "error": "invalid_phone"
+  },
+  {
+    "type": "phone",
+    "input": "+265 000 000 011 ext 1",
+    "error": "invalid_phone"
+  },
+  {
+    "type": "email",
+    "input": "Visitor@Example.Test",
+    "expected": "visitor@example.test"
+  },
+  {
+    "type": "email",
+    "input": "  sample@example.test  ",
+    "expected": "sample@example.test"
+  },
+  {
+    "type": "email",
+    "input": "sample+demo@EXAMPLE.TEST",
+    "expected": "sample+demo@example.test"
+  },
+  {
+    "type": "email",
+    "input": "first.last@demo.example.test",
+    "expected": "first.last@demo.example.test"
+  },
+  {
+    "type": "email",
+    "input": "fixture@example.test.",
+    "expected": "fixture@example.test"
+  },
+  {
+    "type": "email",
+    "input": "a@b.test",
+    "expected": "a@b.test"
+  },
+  {
+    "type": "email",
+    "input": "a..b@example.test",
+    "error": "invalid_email"
+  },
+  {
+    "type": "email",
+    "input": ".a@example.test",
+    "error": "invalid_email"
+  },
+  {
+    "type": "email",
+    "input": "a b@example.test",
+    "error": "invalid_email"
+  },
+  {
+    "type": "email",
+    "input": "Display <a@example.test>",
+    "error": "invalid_email"
+  },
+  {
+    "type": "email",
+    "input": "a@example",
+    "error": "invalid_email"
+  },
+  {
+    "type": "email",
+    "input": "sample@-bad.example.test",
+    "error": "invalid_email"
+  },
+  {
+    "type": "email",
+    "input": "é@example.test",
+    "error": "invalid_email"
+  },
+  {
+    "type": "email",
+    "input": "a@@example.test",
+    "error": "invalid_email"
+  },
+  {
+    "type": "social",
+    "input": "TikTok:@Fixture",
+    "expected": "tiktok:fixture"
+  },
+  {
+    "type": "social",
+    "input": " INSTAGRAM:Fixture_1 ",
+    "expected": "instagram:fixture_1"
+  },
+  {
+    "type": "social",
+    "input": "facebook:Fixture.Page",
+    "expected": "facebook:fixture.page"
+  },
+  {
+    "type": "social",
+    "input": "x:@Synthetic_1",
+    "expected": "x:synthetic_1"
+  },
+  {
+    "type": "social",
+    "input": "whatsapp:demo_handle",
+    "expected": "whatsapp:demo_handle"
+  },
+  {
+    "type": "social",
+    "input": "X:1fixture",
+    "expected": "x:1fixture"
+  },
+  {
+    "type": "social",
+    "input": "x:@",
+    "error": "invalid_social"
+  },
+  {
+    "type": "social",
+    "input": "unknown:demo",
+    "error": "invalid_social"
+  },
+  {
+    "type": "social",
+    "input": "x:demo handle",
+    "error": "invalid_social"
+  },
+  {
+    "type": "social",
+    "input": "https://example.test/demo",
+    "error": "invalid_social"
+  },
+  {
+    "type": "social",
+    "input": "x:é",
+    "error": "invalid_social"
+  },
+  {
+    "type": "social",
+    "input": "x:@@demo",
+    "error": "invalid_social"
+  },
+  {
+    "type": "social",
+    "input": "x:_.",
+    "error": "invalid_social"
+  },
+  {
+    "type": "website",
+    "input": "Example.Test",
+    "expected": "example.test"
+  },
+  {
+    "type": "website",
+    "input": "https://EXAMPLE.TEST/path?utm_source=demo#demo",
+    "expected": "example.test"
+  },
+  {
+    "type": "website",
+    "input": "www.example.test.",
+    "expected": "www.example.test"
+  },
+  {
+    "type": "website",
+    "input": "http://a.example.test:8080/demo",
+    "expected": "a.example.test"
+  },
+  {
+    "type": "website",
+    "input": "xn--bcher-kva.example.test",
+    "expected": "xn--bcher-kva.example.test"
+  },
+  {
+    "type": "website",
+    "input": "  sub.example.test:443  ",
+    "expected": "sub.example.test"
+  },
+  {
+    "type": "website",
+    "input": "https://u@example.test",
+    "error": "invalid_website"
+  },
+  {
+    "type": "website",
+    "input": "ftp://example.test",
+    "error": "invalid_website"
+  },
+  {
+    "type": "website",
+    "input": "http://127.0.0.1",
+    "error": "invalid_website"
+  },
+  {
+    "type": "website",
+    "input": "example",
+    "error": "invalid_website"
+  },
+  {
+    "type": "website",
+    "input": "example..test",
+    "error": "invalid_website"
+  },
+  {
+    "type": "website",
+    "input": "https://example.test:99999",
+    "error": "invalid_website"
+  },
+  {
+    "type": "website",
+    "input": "bücher.example.test",
+    "error": "invalid_website"
+  },
+  {
+    "type": "website",
+    "input": "https://[::1]",
+    "error": "invalid_website"
+  }
+]

@@ -22,7 +22,7 @@ The original files `02`, `05`, `08`, `10`, `11`, `14`, `15` (learner routine, da
 
 Never do these. A change that does one is rejected whatever else it contains.
 
-- Write real personal data anywhere: no real phone numbers, emails, names, handles. Use the declared synthetic block (`+265 999 000 xxx` style, see `shared/synthetic.md`) and `example.test` domains.
+- Write real personal data anywhere: no real phone numbers, emails, names, handles. Use the declared non-routable block (`+265 000 000 xxx`, see `shared/synthetic.md`) and `example.test` domains.
 - Commit a secret, include one in an agent prompt or handoff, or log one.
 - Build SQL with f-strings, `%` formatting or concatenation. Named parameters only.
 - Return a field to the public that the contract does not list. Response models use `extra="forbid"`; Zod response schemas are strict.

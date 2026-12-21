@@ -1,5 +1,7 @@
 # CR-001 · Original specs are not in the repository
 
+Resolution (20 Dec 2026): the owner authorized writing and extending a replacement baseline. This amends option B: publish visibly new specs, retain verifiable requirements from the plan, record new product decisions rather than attributing them to the lost files, and hash the replacement bytes. The original seven files were not recovered. Do not treat this change as a passing G0 or authorization to deploy with real data.
+
 Problem:        Task ARC-02 copies the original specs `03`, `04`, `06`, `07`, `09` and `13` unchanged into `docs/spec/`, hashes them in `docs/spec/SPEC-HASHES.txt`, and seeds `docs/decisions.md` from the original `12`. None of those seven files is in the repository. `docs/plan/00-START-HERE.md` and `08` say the specs are already in the repository, and `01` §1 ranks them above everything else, so every later task that cites a spec section has nothing to read.
 
 Evidence:        `docs/spec/` holds only the placeholder `.gitkeep` on `main` (commit e4c3434). `git log --all --stat` shows no spec file or file named `12` in any commit; commit 64e43df is titled "add build plan and original specs" but adds only `docs/plan/00` to `08`. The ARC agent's sandbox had no uploads and no copy of the files anywhere on disk. The file names used below come from `docs/plan/01-AGENT-RULES.md` §1.

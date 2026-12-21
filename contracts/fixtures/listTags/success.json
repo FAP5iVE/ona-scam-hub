@@ -1,0 +1,23 @@
+{
+  "status": 200,
+  "headers": {
+    "X-Request-ID": "mock-listTags-success",
+    "Content-Type": "application/json"
+  },
+  "body": {
+    "items": [
+      {
+        "id": "1",
+        "kind": "scam",
+        "code": "payment_request",
+        "label": "Payment request"
+      },
+      {
+        "id": "2",
+        "kind": "review",
+        "code": "clear_pricing",
+        "label": "Clear pricing"
+      }
+    ]
+  }
+}

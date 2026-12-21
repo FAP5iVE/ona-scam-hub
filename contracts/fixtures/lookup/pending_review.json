@@ -1,0 +1,16 @@
+{
+  "status": 200,
+  "headers": {
+    "X-Request-ID": "mock-lookup-pending_review",
+    "Cache-Control": "no-store",
+    "Content-Type": "application/json"
+  },
+  "body": {
+    "status": "PENDING_REVIEW",
+    "message": "Reports about this identifier are being reviewed.",
+    "appeal_available": false,
+    "links": {
+      "how_it_works": "/how-it-works"
+    }
+  }
+}

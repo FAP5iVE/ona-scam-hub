@@ -1,0 +1,16 @@
+{
+  "status": 429,
+  "headers": {
+    "X-Request-ID": "mock-createReport-daily_limit",
+    "Cache-Control": "no-store",
+    "Retry-After": "3600",
+    "Content-Type": "application/json"
+  },
+  "body": {
+    "error": {
+      "code": "daily_limit",
+      "message": "You reached the report limit for today.",
+      "request_id": "mock-createReport-daily_limit"
+    }
+  }
+}

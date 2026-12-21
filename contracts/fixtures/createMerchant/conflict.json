@@ -1,0 +1,15 @@
+{
+  "status": 409,
+  "headers": {
+    "X-Request-ID": "mock-createMerchant-conflict",
+    "Cache-Control": "no-store",
+    "Content-Type": "application/json"
+  },
+  "body": {
+    "error": {
+      "code": "conflict",
+      "message": "This record changed. Reload and try again.",
+      "request_id": "mock-createMerchant-conflict"
+    }
+  }
+}

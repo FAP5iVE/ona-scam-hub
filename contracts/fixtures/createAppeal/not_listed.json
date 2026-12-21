@@ -1,0 +1,15 @@
+{
+  "status": 404,
+  "headers": {
+    "X-Request-ID": "mock-createAppeal-not_listed",
+    "Cache-Control": "no-store",
+    "Content-Type": "application/json"
+  },
+  "body": {
+    "error": {
+      "code": "not_listed",
+      "message": "This identifier is not available for appeal.",
+      "request_id": "mock-createAppeal-not_listed"
+    }
+  }
+}

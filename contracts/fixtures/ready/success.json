@@ -1,0 +1,10 @@
+{
+  "status": 200,
+  "headers": {
+    "X-Request-ID": "mock-ready-success",
+    "Content-Type": "application/json"
+  },
+  "body": {
+    "status": "ready"
+  }
+}

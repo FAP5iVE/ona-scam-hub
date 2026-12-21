@@ -1,0 +1,15 @@
+{
+  "status": 500,
+  "headers": {
+    "X-Request-ID": "mock-releaseQueue-internal_error",
+    "Cache-Control": "no-store",
+    "Content-Type": "application/json"
+  },
+  "body": {
+    "error": {
+      "code": "internal_error",
+      "message": "Something went wrong. Try again.",
+      "request_id": "mock-releaseQueue-internal_error"
+    }
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "status": 200,
+  "headers": {
+    "X-Request-ID": "mock-claimQueue-success",
+    "Cache-Control": "no-store",
+    "Content-Type": "application/json"
+  },
+  "body": {
+    "kind": "report",
+    "id": "22",
+    "claim_expires_at": "2026-12-20T09:15:00Z",
+    "summary": "A report is ready for review."
+  }
+}

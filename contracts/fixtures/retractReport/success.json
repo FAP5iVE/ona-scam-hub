@@ -1,0 +1,8 @@
+{
+  "status": 204,
+  "headers": {
+    "X-Request-ID": "mock-retractReport-success",
+    "Cache-Control": "no-store"
+  },
+  "body": null
+}

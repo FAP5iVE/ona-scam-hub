@@ -1,0 +1,14 @@
+{
+  "status": 200,
+  "headers": {
+    "X-Request-ID": "mock-analyticsSummary-success",
+    "Cache-Control": "no-store",
+    "Content-Type": "application/json"
+  },
+  "body": {
+    "reports": 4,
+    "high_risk": 1,
+    "open_appeals": 1,
+    "merchants": 1
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "status": 422,
+  "headers": {
+    "X-Request-ID": "mock-verifyMerchantPhone-otp_wrong",
+    "Cache-Control": "no-store",
+    "Content-Type": "application/json"
+  },
+  "body": {
+    "error": {
+      "code": "otp_wrong",
+      "message": "That code did not match.",
+      "request_id": "mock-verifyMerchantPhone-otp_wrong"
+    }
+  }
+}

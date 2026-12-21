@@ -1,0 +1,45 @@
+#!/usr/bin/env python3
+"""Run checks for the repository or a set of implementation lanes."""
+
+import argparse
+import subprocess
+import sys
+
+import local_checks
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--lane", help="comma-separated lane codes, such as BP,BC")
+    parser.add_argument("--scratch-db", help="isolated local database matching TEST_DATABASE_URL")
+    options = parser.parse_args()
+    forwarded = []
+    if options.scratch_db:
+        forwarded.extend(("--scratch-db", options.scratch_db))
+    if options.lane:
+        groups = {"secrets", "guards"}
+        lane_group = {
+            "ARC": None, "QA": None, "DB": "database", "BP": "backend", "BC": "backend",
+            "BA": "backend", "BM": "backend", "FP": "frontend", "FC": "frontend", "FA": "frontend",
+        }
+        for lane in options.lane.upper().split(","):
+            lane = lane.strip()
+            if lane not in lane_group:
+                parser.error(f"unknown lane: {lane}")
+            group = lane_group[lane]
+            if group is None:
+                groups.update(local_checks.GROUPS)
+            else:
+                groups.add(group)
+        if groups != set(local_checks.GROUPS):
+            for group in sorted(groups):
+                forwarded.extend(("--group", group))
+    status = local_checks.main(forwarded)
+    contract = subprocess.run(
+        [sys.executable, "scripts/contract_coverage.py"], cwd=local_checks.ROOT, check=False,
+    )
+    return max(status, contract.returncode)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

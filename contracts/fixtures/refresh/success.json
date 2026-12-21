@@ -1,0 +1,18 @@
+{
+  "status": 200,
+  "headers": {
+    "X-Request-ID": "mock-refresh-success",
+    "Cache-Control": "no-store",
+    "Content-Type": "application/json"
+  },
+  "body": {
+    "user": {
+      "id": "21",
+      "role": "reporter",
+      "phone_verified": true
+    },
+    "token_type": "bearer",
+    "access_token": "mock-only-rotated-access",
+    "refresh_token": "mock-only-rotated-refresh"
+  }
+}

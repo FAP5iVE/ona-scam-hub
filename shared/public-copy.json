@@ -1,0 +1,13 @@
+{
+  "UNKNOWN": "No public reports meet our warning criteria for this identifier.",
+  "PENDING_REVIEW": "Reports about this identifier are being reviewed.",
+  "HIGH_RISK": "This identifier was reported by several independent accounts.",
+  "UNDER_APPEAL": "A warning for this identifier is being reviewed on appeal.",
+  "caution": "Ona Scam Hub cannot tell you whether it is safe to send money. Confirm who you are paying before you send.",
+  "report_success": "Report received. We will review it.",
+  "rate_limit": "Too many requests. Wait and try again.",
+  "auth_failure": "Log in failed. Check your details and try again.",
+  "generic_error": "Something went wrong. Try again.",
+  "cold_start": "The server is waking up. This can take up to a minute.",
+  "demo_notice": "Demo with synthetic data. No real reports."
+}

@@ -1,0 +1,12 @@
+{
+  "status": 200,
+  "headers": {
+    "X-Request-ID": "mock-health-database_down",
+    "Content-Type": "application/json"
+  },
+  "body": {
+    "status": "ok",
+    "database": "down",
+    "migration_version": null
+  }
+}

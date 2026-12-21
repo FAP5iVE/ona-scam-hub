@@ -1,0 +1,15 @@
+{
+  "status": 409,
+  "headers": {
+    "X-Request-ID": "mock-createReport-duplicate_report",
+    "Cache-Control": "no-store",
+    "Content-Type": "application/json"
+  },
+  "body": {
+    "error": {
+      "code": "duplicate_report",
+      "message": "An active report already exists for this identifier.",
+      "request_id": "mock-createReport-duplicate_report"
+    }
+  }
+}

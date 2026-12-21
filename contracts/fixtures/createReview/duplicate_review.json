@@ -1,0 +1,15 @@
+{
+  "status": 409,
+  "headers": {
+    "X-Request-ID": "mock-createReview-duplicate_review",
+    "Cache-Control": "no-store",
+    "Content-Type": "application/json"
+  },
+  "body": {
+    "error": {
+      "code": "duplicate_review",
+      "message": "You already reviewed this shop.",
+      "request_id": "mock-createReview-duplicate_review"
+    }
+  }
+}

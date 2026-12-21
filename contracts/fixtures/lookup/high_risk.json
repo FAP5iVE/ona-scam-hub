@@ -1,0 +1,27 @@
+{
+  "status": 200,
+  "headers": {
+    "X-Request-ID": "mock-lookup-high_risk",
+    "Cache-Control": "no-store",
+    "Content-Type": "application/json"
+  },
+  "body": {
+    "status": "HIGH_RISK",
+    "message": "This identifier was reported by several independent accounts.",
+    "appeal_available": true,
+    "links": {
+      "how_it_works": "/how-it-works",
+      "appeal": "/appeal"
+    },
+    "report_count": 3,
+    "tags": [
+      {
+        "id": "1",
+        "kind": "scam",
+        "code": "payment_request",
+        "label": "Payment request"
+      }
+    ],
+    "last_flagged_at": "2026-12-20T09:00:00Z"
+  }
+}

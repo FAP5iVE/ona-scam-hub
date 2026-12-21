@@ -1,0 +1,28 @@
+{
+  "status": 200,
+  "headers": {
+    "X-Request-ID": "mock-queueCounts-success",
+    "Cache-Control": "no-store",
+    "Content-Type": "application/json"
+  },
+  "body": {
+    "counts": [
+      {
+        "kind": "report",
+        "available": 1
+      },
+      {
+        "kind": "appeal",
+        "available": 0
+      },
+      {
+        "kind": "merchant_verification",
+        "available": 0
+      },
+      {
+        "kind": "review_comment",
+        "available": 0
+      }
+    ]
+  }
+}

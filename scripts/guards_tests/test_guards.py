@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from scripts.guards import ORIGINAL_SPECS, Source, dependency_findings, findings, spec_hash_findings
+from scripts.guards import BASELINE_SPECS, Source, dependency_findings, findings, spec_hash_findings
 
 REPOSITORY = "backend/app/repositories/reports.py"
 ROUTER = "backend/app/api/routers/reports.py"
@@ -20,10 +20,10 @@ class SourceRulesTest(unittest.TestCase):
             (REPOSITORY, "total = (count + 1) % limit"),
             ("db/queries/check.sql", "SELECT count(*) + 1 FROM reports;"),
             ("db/queries/check.sql", "SELECT 'note: 100%' FROM reports;"),
-            ("shared/cases.json", '"phone": "+265 99 900 0123"'),
-            ("shared/cases.json", '"phone": "0999 000 123"'),
-            ("shared/cases.json", '"phone": "00265 999 000 123"'),
-            ("shared/synthetic.md", "Use the +265 999 000 xxx style."),
+            ("shared/cases.json", '"phone": "+265 000 000 123"'),
+            ("shared/cases.json", '"phone": "0000 000 123"'),
+            ("shared/cases.json", '"phone": "00265 000 000 123"'),
+            ("shared/synthetic.md", "Use the +265 000 000 xxx style."),
             ("docs/plan/cards.md", "Import specs 03 04 06 07 09 13."),
             (PAGE, "const env = process.env.NEXT_PUBLIC_SITE_URL;"),
             (PAGE, "const env = process.env.NEXT_PUBLIC_ACCESS_TOKEN_TTL_MINUTES;"),
@@ -61,7 +61,7 @@ class SourceRulesTest(unittest.TestCase):
             ("built-sql", REPOSITORY, 'query = "SELECT id FROM reports WHERE id = " + report_id'),
             ("built-sql", "db/queries/check.sql", "SELECT 'DELETE FROM reports WHERE id = ' + report_id;"),
             ("real-looking-phone", "shared/cases.json", '"phone": "+1 202 555 0143"'),
-            ("real-looking-phone", "shared/cases.json", '"phone": "+265 00 000 0000"'),
+            ("real-looking-phone", "shared/cases.json", '"phone": "+1 000 000 0000"'),
             ("public-secret-name", PAGE, "const env = process.env.NEXT_PUBLIC_JWT_SECRET;"),
             ("public-secret-name", "frontend/.env.example", "NEXT_PUBLIC_DATABASE_URL="),
             ("public-secret-name", PAGE, "const env = process.env.NEXT_PUBLIC_REFRESH_TOKEN;"),
@@ -141,7 +141,7 @@ class SpecHashRulesTest(unittest.TestCase):
 
     def write_valid_fixtures(self):
         digest_lines = []
-        for name in sorted(ORIGINAL_SPECS):
+        for name in sorted(BASELINE_SPECS):
             original = f"fixture bytes for {name}\n".encode()
             (self.spec_dir / name).write_bytes(original)
             digest_lines.append(f"{hashlib.sha256(original).hexdigest()}  {name}\n")
@@ -157,13 +157,13 @@ class SpecHashRulesTest(unittest.TestCase):
         self.manifest.write_text("# pending originals\n", encoding="utf-8")
         self.assertEqual(
             list(spec_hash_findings(self.root)),
-            [f"missing hash for {name}" for name in sorted(ORIGINAL_SPECS)],
+            [f"missing hash for {name}" for name in sorted(BASELINE_SPECS)],
         )
 
     def test_recorded_hash_does_not_allow_missing_original(self):
         self.write_valid_fixtures()
         (self.spec_dir / "03-PRODUCT-RULES.md").unlink()
-        self.assertEqual(list(spec_hash_findings(self.root)), ["missing original 03-PRODUCT-RULES.md"])
+        self.assertEqual(list(spec_hash_findings(self.root)), ["missing baseline spec 03-PRODUCT-RULES.md"])
 
     def test_duplicate_or_outside_spec_row_is_invalid(self):
         self.write_valid_fixtures()

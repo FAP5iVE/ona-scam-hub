@@ -1,0 +1,15 @@
+{
+  "status": 409,
+  "headers": {
+    "X-Request-ID": "mock-register-duplicate_phone",
+    "Cache-Control": "no-store",
+    "Content-Type": "application/json"
+  },
+  "body": {
+    "error": {
+      "code": "duplicate_phone",
+      "message": "An account already uses that phone number.",
+      "request_id": "mock-register-duplicate_phone"
+    }
+  }
+}

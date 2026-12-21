@@ -1,0 +1,14 @@
+{
+  "status": 201,
+  "headers": {
+    "X-Request-ID": "mock-createMerchant-success",
+    "Cache-Control": "no-store",
+    "Content-Type": "application/json"
+  },
+  "body": {
+    "slug": "example-retailer",
+    "name": "Example Retailer",
+    "badge": "none",
+    "description": "A synthetic merchant profile."
+  }
+}

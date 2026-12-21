@@ -1,0 +1,8 @@
+{
+  "status": 204,
+  "headers": {
+    "X-Request-ID": "mock-releaseQueue-success",
+    "Cache-Control": "no-store"
+  },
+  "body": null
+}

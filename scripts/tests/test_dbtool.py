@@ -1,5 +1,6 @@
 import contextlib
 import io
+import json
 import sys
 import tempfile
 import unittest
@@ -60,12 +61,28 @@ class DbtoolTests(unittest.TestCase):
         self.assertIn("system database", self.stderr.getvalue())
         self.subprocess.assert_not_called()
 
-    def test_missing_ledger_schema_blocks_apply_and_rebuild_before_psql(self):
-        self.write("db/migrations/001_test.sql", "SELECT 1;\n")
-        self.assertEqual(dbtool.main(["apply", "001_test.sql"]), 1)
+    def test_out_of_order_files_block_rebuild_before_psql(self):
+        self.write("db/migrations/002_test.sql", "SELECT 1;\n")
         self.assertEqual(dbtool.main(["rebuild"]), 1)
-        self.assertIn("CR-001", self.stderr.getvalue())
+        self.assertIn("out-of-order migration", self.stderr.getvalue())
         self.subprocess.assert_not_called()
+
+    def test_apply_sends_exact_file_hash_in_one_transaction(self):
+        path = self.write("db/migrations/001_test.sql", "SELECT 1;\n")
+        self.subprocess.side_effect = [self.psql_result("180007\n"), self.psql_result("[]\n"), self.psql_result()]
+        self.assertEqual(dbtool.main(["apply", path.name]), 0)
+        invocation = self.subprocess.call_args
+        self.assertIn("--single-transaction", invocation.args[0])
+        self.assertIn(f"migration_sha256={dbtool.hashlib.sha256(path.read_bytes()).hexdigest()}", invocation.args[0])
+        self.assertIn("SELECT 1;", invocation.kwargs["input"])
+
+    def test_apply_rejects_modified_migration_record_before_mutation(self):
+        path = self.write("db/migrations/001_test.sql", "SELECT 1;\n")
+        ledger = json.dumps([[1, path.name, "0" * 64]])
+        self.subprocess.side_effect = [self.psql_result("180007\n"), self.psql_result(ledger)]
+        self.assertEqual(dbtool.main(["apply", path.name]), 1)
+        self.assertEqual(self.subprocess.call_count, 2)
+        self.assertIn("ledger does not match", self.stderr.getvalue())
 
     def test_refuses_remote_host_from_normal_environment(self):
         self.environment["DATABASE_URL"] = "postgresql://db.example.test/ona"
@@ -92,6 +109,7 @@ class DbtoolTests(unittest.TestCase):
         self.assertEqual(dbtool.main(["status", "--remote"]), 1)
         self.subprocess.assert_not_called()
         self.write(".env.remote", f"REMOTE_DATABASE_URL={url}\n")
+        self.subprocess.side_effect = [self.psql_result("180007\n"), self.psql_result("[]\n")]
         self.assertEqual(dbtool.main(["--remote", "status"]), 0)
         env = self.subprocess.call_args.kwargs["env"]
         self.assertEqual(env["PGHOST"], "db.example.test")
@@ -123,10 +141,11 @@ class DbtoolTests(unittest.TestCase):
         self.assertNotIn(secret, self.stderr.getvalue())
 
     def test_older_server_warns_on_16_and_stops_before_mutation_on_15(self):
-        self.subprocess.return_value = self.psql_result("160007\n")
+        self.subprocess.side_effect = [self.psql_result("160007\n"), self.psql_result("[]\n")]
         self.assertEqual(dbtool.main(["status"]), 0)
         self.assertIn("PostgreSQL 16", self.stderr.getvalue())
         self.subprocess.reset_mock()
+        self.subprocess.side_effect = None
         self.subprocess.return_value = self.psql_result("150007\n")
         self.assertEqual(dbtool.main(["rebuild"]), 1)
         self.subprocess.assert_called_once()
@@ -140,6 +159,12 @@ class DbtoolTests(unittest.TestCase):
         self.assertEqual(dbtool.main(["test"]), 1)
         self.assertEqual(self.subprocess.call_args.args[0][-2:], ["-f", str(script)])
         self.assertIn("FAIL: assertions.sql", self.stderr.getvalue())
+
+    def test_status_rejects_applied_version_missing_from_empty_checkout(self):
+        ledger = json.dumps([[1, "001_test.sql", "0" * 64]])
+        self.subprocess.side_effect = [self.psql_result("180007\n"), self.psql_result(ledger)]
+        self.assertEqual(dbtool.main(["status"]), 1)
+        self.assertIn("ledger does not match", self.stderr.getvalue())
 
     def test_seed_passes_hmac_key_through_psql_environment(self):
         script = self.write("db/seed/dev_seed.sql", "SELECT 1;\n")

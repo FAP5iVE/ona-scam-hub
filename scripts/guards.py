@@ -20,7 +20,7 @@ FORBIDDEN_IMPORTS = {
     "alembic", "asyncpg", "django.db", "peewee", "pony", "sqlalchemy",
     "sqlmodel", "tortoise",
 }
-ORIGINAL_SPECS = {
+BASELINE_SPECS = {
     "03-PRODUCT-RULES.md",
     "04-DB-SPEC.md",
     "06-BACKEND-SPEC.md",
@@ -139,7 +139,7 @@ def unauthorized_phones(source: Source) -> Iterable[int]:
             digits = "265" + digits[1:]
         if digits.startswith("265") and len(digits) != 12:
             continue
-        if not digits.startswith("265999000"):
+        if not digits.startswith("265000000"):
             yield source.at(match.start())
 
 
@@ -310,16 +310,16 @@ def spec_hash_findings(root: Path) -> Iterable[str]:
         if not line.strip() or line.lstrip().startswith("#"):
             continue
         entry = re.fullmatch(r"([0-9a-fA-F]{64}) [ *](\S+)", line)
-        if not entry or entry[2] not in ORIGINAL_SPECS or entry[2] in digest_by_spec:
+        if not entry or entry[2] not in BASELINE_SPECS or entry[2] in digest_by_spec:
             yield f"invalid, unexpected or duplicate entry at line {line_number}"
             continue
         digest_by_spec[entry[2]] = entry[1].lower()
-    for name in sorted(ORIGINAL_SPECS):
+    for name in sorted(BASELINE_SPECS):
         path = spec_dir / name
         if name not in digest_by_spec:
             yield f"missing hash for {name}"
         elif not path.is_file():
-            yield f"missing original {name}"
+            yield f"missing baseline spec {name}"
         elif hashlib.sha256(path.read_bytes()).hexdigest() != digest_by_spec[name]:
             yield f"SHA-256 mismatch for {name}"
 

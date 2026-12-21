@@ -1,0 +1,15 @@
+{
+  "status": 409,
+  "headers": {
+    "X-Request-ID": "mock-createAppeal-appeal_open",
+    "Cache-Control": "no-store",
+    "Content-Type": "application/json"
+  },
+  "body": {
+    "error": {
+      "code": "appeal_open",
+      "message": "An appeal is already open for this identifier.",
+      "request_id": "mock-createAppeal-appeal_open"
+    }
+  }
+}

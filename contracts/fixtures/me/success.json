@@ -1,0 +1,13 @@
+{
+  "status": 200,
+  "headers": {
+    "X-Request-ID": "mock-me-success",
+    "Cache-Control": "no-store",
+    "Content-Type": "application/json"
+  },
+  "body": {
+    "id": "21",
+    "role": "reporter",
+    "phone_verified": true
+  }
+}

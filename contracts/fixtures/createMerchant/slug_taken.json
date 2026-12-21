@@ -1,0 +1,15 @@
+{
+  "status": 409,
+  "headers": {
+    "X-Request-ID": "mock-createMerchant-slug_taken",
+    "Cache-Control": "no-store",
+    "Content-Type": "application/json"
+  },
+  "body": {
+    "error": {
+      "code": "slug_taken",
+      "message": "That shop address is already in use.",
+      "request_id": "mock-createMerchant-slug_taken"
+    }
+  }
+}

@@ -2,7 +2,7 @@
 
 Every decision that changes how the project is built is a row here. The owner can overrule any row by editing it and merging; agents treat a merged row as final. A decision that needs more than a row uses the entry template at the end.
 
-The rows below come from `docs/plan/07-DECISIONS-DELTA.md` and from wave 0 work. The original decisions file `12` is not in the repository (CR-001). Its rows are not reproduced here; the IDs that `07` refers to (A1 to A6, B2, D4, D7, D10 to D13, Q1, Q3, S2 to S4, V3, X3 to X7) appear only as far as `07` quotes them. When `12` is supplied, its rows are merged into the first table unchanged.
+The rows below come from `docs/plan/07-DECISIONS-DELTA.md` and Wave 0 work. This is the successor to missing original `12` under CR-001. Historical IDs appear only to the extent that surviving sources record them. New decisions are distinguished from recovered constraints.
 
 ## 1. Decisions for the agent build
 
@@ -62,7 +62,13 @@ The rows below come from `docs/plan/07-DECISIONS-DELTA.md` and from wave 0 work.
 
 ## 4. Missing items and owner inputs
 
-The files and facts that the plan mentions but nobody supplied, and what each blocks, are listed in `docs/plan/07-DECISIONS-DELTA.md` §3. The owner inputs I-1 to I-5 are in §4 of the same file. The missing original specs and the original `12` are in `docs/change-requests/CR-001-missing-original-specs.md`.
+The [decisions delta](plan/07-DECISIONS-DELTA.md) lists historical gaps and owner inputs. The [replacement resolution](change-requests/CR-001-missing-original-specs.md) supersedes the original-import dependency. I-2 keeps the D7 default and I-3 defers licensing; neither authorizes publication of real data.
+
+| ID | New baseline decision | Reason |
+| --- | --- | --- |
+| R-01 | Use six labeled replacement specs and this decision register, with SHA-256 hashes of the new bytes. | Owner confirmed replacement; the originals remain unavailable. |
+| R-02 | Use a non-routable phone simulation namespace and the [phone rules](decisions/phone-rules.md). Remove the previous allocated-range example from policy. | Test identifiers must not be mistaken for evidence about a real subscriber. |
+| R-03 | Pin API shapes, lower-case role/type names, synthetic input behavior and error envelopes before building their callers. | The surviving plan provided behavior but not complete wire shapes. |
 
 ## 5. Entry template for new decisions
 

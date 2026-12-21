@@ -81,7 +81,7 @@ Inline SVG written in the repo, 24 px grid, 2 px stroke, `currentColor`, `aria-h
 - The em dash appears only inside the pinned strings in `shared/public-copy.json`. Elsewhere use a full stop or a comma.
 - Never write "scammer", "fraudster", "criminal" or "is a scam". Write what the data supports: "reported by several accounts".
 - Every string lives in `lib/copy.ts`. Pinned strings are imported from `shared/public-copy.json` and a test compares them. New strings are added to `copy.ts` before use.
-- Dates as `12 Dec 2026`. Phone numbers displayed in groups: `+265 99 900 0123`.
+- Dates as `12 Dec 2026`. Group phone numbers like `+265 00 000 0123` (synthetic example).
 
 Banned vocabulary anywhere in UI text and comments (guard checks `copy.ts`, pages and components): seamless, seamlessly, effortless, effortlessly, unlock, empower, leverage, supercharge, revolutionary, revolutionize, cutting-edge, next-generation, robust, delve, elevate, streamline, game-changing, "peace of mind", "in today's digital world", "your trusted", "journey", "Welcome to", "Get started", "Learn more", "Oops", "Whoops", "Something magical".
 

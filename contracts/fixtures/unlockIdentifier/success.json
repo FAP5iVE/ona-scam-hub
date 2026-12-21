@@ -1,0 +1,8 @@
+{
+  "status": 204,
+  "headers": {
+    "X-Request-ID": "mock-unlockIdentifier-success",
+    "Cache-Control": "no-store"
+  },
+  "body": null
+}
