@@ -107,6 +107,19 @@ class DependencyRulesTest(unittest.TestCase):
         (self.root / "backend/requirements.txt").write_text(backend, encoding="utf-8")
         (self.root / "frontend/package.json").write_text(json.dumps(frontend), encoding="utf-8")
 
+    def test_tooling_checks_packages_and_resolves_includes_in_its_own_directory(self):
+        scripts = self.root / "scripts"
+        scripts.mkdir()
+        (self.root / "backend/requirements.txt").touch()
+        (scripts / "requirements-checks.txt").write_text(
+            "uvicorn[standard]==1.0\n-r requirements.txt\nunlisted==1.0\n", encoding="utf-8",
+        )
+        self.assertEqual(list(dependency_findings(self.root)), [
+            ("scripts/requirements-checks.txt", 2), ("scripts/requirements-checks.txt", 3),
+        ])
+        (scripts / "requirements.txt").touch()
+        self.assertEqual(list(dependency_findings(self.root)), [("scripts/requirements-checks.txt", 3)])
+
     def test_allows_listed_packages(self):
         self.write_manifests(
             "Uvicorn[standard]==1.0 # pinned\n-r requirements-dev.txt\n",
