@@ -1,10 +1,13 @@
+import asyncio
 import logging
-from collections.abc import Iterator
+from collections.abc import AsyncIterator, Iterator
 from secrets import token_hex
 
 import pytest
 
 from app.config import Settings
+from app.db.database import Database
+from tests.database_setup import rebuild_scratch, reset_rows
 
 
 @pytest.fixture
@@ -33,3 +36,31 @@ def isolated_logging(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
         yield
     finally:
         root.setLevel(previous)
+
+
+def pytest_asyncio_loop_factories() -> dict[str, type[asyncio.SelectorEventLoop]]:
+    return {"selector": asyncio.SelectorEventLoop}
+
+
+@pytest.fixture(scope="session")
+def database_settings() -> Settings:
+    settings = {
+        "DATABASE_URL": rebuild_scratch(),
+        "ENV": "test",
+        "IDENTIFIER_HMAC_KEY": token_hex(32),
+        "JWT_SECRET": token_hex(32),
+        "PROXY_SHARED_SECRET": token_hex(32),
+    }
+    return Settings(_env_file=None, **settings)
+
+
+@pytest.fixture
+async def database(database_settings: Settings) -> AsyncIterator[Database]:
+    pool = Database(database_settings)
+    await pool.open()
+    try:
+        async with pool.transaction() as connection:
+            await reset_rows(connection)
+        yield pool
+    finally:
+        await pool.close()
