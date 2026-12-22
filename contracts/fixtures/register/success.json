@@ -6,8 +6,13 @@
     "Content-Type": "application/json"
   },
   "body": {
-    "id": "21",
-    "role": "reporter",
-    "phone_verified": false
+    "user": {
+      "id": "21",
+      "role": "reporter",
+      "phone_verified": false
+    },
+    "token_type": "bearer",
+    "access_token": "mock-only-access",
+    "refresh_token": "mock-only-refresh"
   }
 }
