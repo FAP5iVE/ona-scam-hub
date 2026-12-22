@@ -268,5 +268,30 @@
     "type": "website",
     "input": "https://[::1]",
     "error": "invalid_website"
+  },
+  {
+    "type": "phone",
+    "input": "0(000) ٠٠٠-０１４",
+    "expected": "+265000000014"
+  },
+  {
+    "type": "email",
+    "input": "  Team+Alerts@Sub.Example.Test.  ",
+    "expected": "team+alerts@sub.example.test"
+  },
+  {
+    "type": "social",
+    "input": " X:@Fixture_5.Test ",
+    "expected": "x:fixture_5.test"
+  },
+  {
+    "type": "website",
+    "input": "hTTPs://Shop.Example.Test.:443/pay?utm_source=fixture#top",
+    "expected": "shop.example.test"
+  },
+  {
+    "type": "website",
+    "input": "https://example.test:/pay",
+    "error": "invalid_website"
   }
 ]
