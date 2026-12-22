@@ -1,0 +1,25 @@
+@import "tailwindcss";
+
+@theme {
+  --color-bg: #faf8f3;
+  --color-text: #1c1b18;
+  --color-muted: #5a5750;
+  --color-rule: #d9d4c7;
+  --color-link: #124e93;
+  --font-sans:
+    ui-sans-serif, system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial,
+    sans-serif;
+  --text-caption: 0.8125rem;
+  --text-title: 1.875rem;
+  --container-measure: 66ch;
+  --spacing-target: 44px;
+  --focus-width: 3px;
+  --focus-offset: 2px;
+}
+
+@layer base {
+  :focus-visible {
+    outline: var(--focus-width) solid var(--color-link);
+    outline-offset: var(--focus-offset);
+  }
+}

@@ -1,0 +1,27 @@
+// @vitest-environment jsdom
+import { render, screen } from "@testing-library/react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { afterEach, expect, it, vi } from "vitest";
+import Home from "@/app/(public)/page";
+import RootLayout from "@/app/layout";
+import publicCopy from "../../shared/public-copy.json";
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
+
+it("shows the pinned caution without a lookup status", () => {
+  render(<Home />);
+  expect(screen.getByText(publicCopy.caution)).toBeDefined();
+  expect(screen.queryByRole("status")).toBeNull();
+});
+
+it.each(["demo", "test"])("applies the notice policy in %s", (mode) => {
+  vi.stubEnv("APP_ENV", mode);
+  const page = renderToStaticMarkup(
+    <RootLayout>
+      <Home />
+    </RootLayout>,
+  );
+  expect(page.includes(publicCopy.demo_notice)).toBe(mode === "demo");
+});

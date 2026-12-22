@@ -37,29 +37,34 @@ Seeded from `docs/plan/06-STACK-AND-CONSTRAINTS.md` §2. The exact version, the 
 
 | Package | Purpose | Version | Licence | Audit |
 |---|---|---|---|---|
-| `next` | framework, App Router | at pin | at pin | at pin |
-| `react` | UI library | at pin | at pin | at pin |
-| `react-dom` | UI library | at pin | at pin | at pin |
-| `typescript` | strict type checking | at pin | at pin | at pin |
-| `@tanstack/react-query` | server state in client components | at pin | at pin | at pin |
-| `zod` | response and form schemas | at pin | at pin | at pin |
-| `tailwindcss` | styling with design tokens | at pin | at pin | at pin |
-| `server-only` | stops server code reaching the browser bundle | at pin | at pin | at pin |
+| `next` | framework, App Router | 16.5.3 | MIT | clean |
+| `react` | UI library | 19.3.1 | MIT | clean |
+| `react-dom` | UI library | 19.3.1 | MIT | clean |
+| `typescript` | strict type checking | 6.0.3 | Apache-2.0 | clean |
+| `@tanstack/react-query` | server state in client components | 5.108.9 | MIT | clean |
+| `zod` | response and form schemas | 4.6.7 | MIT | clean |
+| `tailwindcss` | styling with design tokens | 4.3.5 | MIT | clean |
+| `server-only` | stops server code reaching the browser bundle | 0.0.1 | MIT | clean |
 
 ## Frontend test and tooling
 
 | Package | Purpose | Version | Licence | Audit |
 |---|---|---|---|---|
-| `vitest` | unit tests | at pin | at pin | at pin |
-| `@testing-library/react` | component tests | at pin | at pin | at pin |
-| `@testing-library/user-event` | simulated input in component tests | at pin | at pin | at pin |
-| `jsdom` | DOM for Vitest | at pin | at pin | at pin |
-| `@playwright/test` | end-to-end tests | at pin | at pin | at pin |
-| `@axe-core/playwright` | accessibility scans | at pin | at pin | at pin |
-| `eslint` | lint, with the `create-next-app` config | at pin | at pin | at pin |
-| `prettier` | format check | at pin | at pin | at pin |
+| `vitest` | unit tests | 5.1.2 | MIT | clean |
+| `@testing-library/react` | component tests | 16.3.3 | MIT | clean |
+| `@testing-library/user-event` | simulated input in component tests | 14.6.15 | MIT | clean |
+| `jsdom` | DOM for Vitest | 31.3.0 | MIT | clean |
+| `@playwright/test` | end-to-end tests | 1.66.1 | Apache-2.0 | clean |
+| `@axe-core/playwright` | accessibility scans | 4.14.1 | MPL-2.0 | clean |
+| `eslint` | lint, with the `create-next-app` config | 9.39.5 | MIT | clean |
+| `prettier` | format check | 3.10.3 | MIT | clean |
+| `@types/node` | Node.js declarations for the server and tests | 24.19.5 | MIT | clean |
+| `@types/react` | React and JSX declarations | 19.3.4 | MIT | clean |
+| `@types/react-dom` | React DOM declarations | 19.3.0 | MIT | clean |
+| `@tailwindcss/postcss` | Tailwind CSS compiler for Next.js | 4.3.5 | MIT | clean |
+| `eslint-config-next` | Next.js Core Web Vitals and TypeScript rules | 16.5.3 | MIT | clean |
 
-`create-next-app` also installs type packages, a PostCSS plugin for Tailwind and the ESLint config for Next.js. FP-01 adds those rows when it records the versions it installed.
+`npm audit` reported no known vulnerabilities in the frontend lockfile on 22 Dec 2026.
 
 ## Tools outside the package manifests
 
