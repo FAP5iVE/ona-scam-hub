@@ -111,3 +111,53 @@ class GateCommand(unittest.TestCase):
             approval.assert_not_called()
             self.assertEqual(gate.main(args), 0)
             approval.assert_called_once()
+
+
+class FoundationsGate(unittest.TestCase):
+    def setUp(self):
+        self.enterContext(contextlib.redirect_stdout(io.StringIO()))
+        self.enterContext(contextlib.redirect_stderr(io.StringIO()))
+        self.run_step = self.enterContext(patch.object(gate, "run", return_value=True))
+        self.args = ["1", "--scratch-db", "ona_test"]
+
+    def test_task_register_matches_every_wave_one_card(self):
+        path = gate.ROOT / "docs/plan/03-IMPLEMENTATION-PLAN.md"
+        cards = status.parse_cards(path.read_text(encoding="utf-8"))
+        self.assertEqual({card.name for card in cards if card.wave == 1}, status.FOUNDATIONS)
+
+    def test_an_early_gate_does_not_open_the_next_wave(self):
+        history = "".join(f"Task: {card}\n" for card in sorted(status.GROUND))
+        history += "Gate: G0\nGate: G1\n"
+        history += "".join(f"Task: {card}\n" for card in sorted(status.FOUNDATIONS))
+        with patch.object(status, "git", return_value=history):
+            self.assertNotIn("G1", status.completed_on_main(gate.ROOT))
+        with patch.object(status, "git", return_value=history + "Gate: G1\n"):
+            self.assertIn("G1", status.completed_on_main(gate.ROOT))
+
+    def test_unfinished_or_missing_application_blocks_before_rebuild(self):
+        with patch.object(gate, "git", side_effect=["main", ""]), patch.object(
+            gate, "completed_on_main", return_value={"G0"} | (status.FOUNDATIONS - {"FP-07"})
+        ):
+            self.assertEqual(gate.main(self.args), 1)
+        with patch.object(gate, "acceptance_ready", return_value=True), patch.object(
+            Path, "is_file", return_value=False
+        ):
+            self.assertEqual(gate.main(self.args), 1)
+        self.run_step.assert_not_called()
+
+    def test_both_rebuilds_and_final_clean_tree_are_required(self):
+        with (
+            patch.object(gate, "acceptance_ready", return_value=True) as ready,
+            patch.object(Path, "is_file", return_value=True),
+            patch.object(gate, "shared_files_valid", return_value=True),
+        ):
+            self.run_step.side_effect = [False, True, False, True, True, True, True]
+            self.assertEqual(gate.main(self.args), 1)
+            self.assertEqual(gate.main(self.args), 1)
+            ready.side_effect = [True, False, True, True]
+            self.assertEqual(gate.main(self.args), 1)
+            self.assertEqual(gate.main(self.args), 0)
+            first, second = self.run_step.call_args_list[-2:]
+            self.assertEqual(first.args[1:], ("scripts/local_checks.py", "--group", "database",
+                                               "--scratch-db", "ona_test"))
+            self.assertEqual(second.args[1:], ("scripts/check", "--scratch-db", "ona_test"))

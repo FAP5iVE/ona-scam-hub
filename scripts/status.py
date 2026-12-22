@@ -12,6 +12,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 GROUND = {f"ARC-{number:02}" for number in range(1, 11)}
+FOUNDATIONS = {
+    f"{lane}-{number:02}"
+    for lane, count in (("DB", 5), ("BP", 3), ("BC", 1), ("FP", 7))
+    for number in range(1, count + 1)
+}
 WAVE = re.compile(r"^## Wave ([0-8])\b")
 ROW = re.compile(r"^\| ([A-Z]+-\d{2}) \| ([^|]+) \|")
 NEED = re.compile(r"\b(?:[A-Z]+-\d{2}|G[0-8]|[IS]-\d+)\b")
@@ -56,8 +61,9 @@ def completed_on_main(root: Path) -> set[str]:
         if key.lower() == "task" and re.fullmatch(r"[A-Z]+-\d{2}", name):
             completed.add(name)
         elif key.lower() == "gate" and re.fullmatch(r"G[0-8]", name):
-            # A premature G0 must not activate when a missing card lands later.
-            if name != "G0" or GROUND <= completed:
+            # A premature gate must not activate when a missing card lands later.
+            prerequisites = {"G0": GROUND, "G1": FOUNDATIONS | {"G0"}}
+            if prerequisites.get(name, set()) <= completed:
                 completed.add(name)
     return completed
 
