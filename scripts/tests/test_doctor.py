@@ -24,8 +24,7 @@ class FakePsql:
         self.failing_extension = failing_extension
         self.calls = []
 
-    def __call__(self, args, env):
-        sql = args[-1]
+    def __call__(self, args, env, sql):
         self.calls.append((args, dict(env), sql))
         if sql == "show server_version_num":
             return doctor.Completed(0, self.version_num + "\n", "")
@@ -168,16 +167,20 @@ class DatabaseTests(unittest.TestCase):
         findings = doctor.check_database("psql", LOCAL_URL, runner, {})
         self.assertNotIn(doctor.FAIL, [f.level for f in findings])
         statements = runner.statements()
-        self.assertRegex(statements[1], r"^create database ona_doctor_[0-9a-f]{8}$")
-        scratch = statements[1].split()[-1]
+        self.assertEqual(statements[1], 'create database :"scratch"')
+        binding = runner.calls[1][0][-3]
+        self.assertRegex(binding, r"^scratch=ona_doctor_[0-9a-f]{8}$")
+        for args, _, _ in runner.calls[2:4]:
+            self.assertEqual(args[args.index("-d") + 1], binding.split("=")[1])
         for args, _, _ in runner.calls:
             self.assertIn("-w", args)
+            self.assertEqual(args[-4:], ["-v", binding, "-f", "-"])
         self.assertEqual(
             statements[2:],
             [
                 "create extension pgcrypto",
                 "create extension pg_trgm",
-                f"drop database if exists {scratch} with (force)",
+                'drop database if exists :"scratch" with (force)',
             ],
         )
 
@@ -192,15 +195,15 @@ class DatabaseTests(unittest.TestCase):
         psql = FakePsql()
         drops = []
 
-        def run(args, env):
-            if args[-1].startswith("drop database"):
-                drops.append(args[-1])
+        def run(args, env, sql):
+            if sql.startswith("drop database"):
+                drops.append((args, sql))
                 if len(drops) == 1:
                     return doctor.Completed(1, "", "temporary failure")
-            return psql(args, env)
+            return psql(args, env, sql)
 
         findings = doctor.check_database("psql", LOCAL_URL, run, {})
-        self.assertEqual(drops, [psql.statements()[-1]] * 2)
+        self.assertEqual(drops, [(psql.calls[-1][0], psql.statements()[-1])] * 2)
         self.assertFalse(any("was left behind" in finding.text for finding in findings))
 
     def test_the_password_goes_in_the_environment_never_in_the_arguments(self):
@@ -212,7 +215,7 @@ class DatabaseTests(unittest.TestCase):
         self.assertFalse(any(PASSWORD in f.text for f in findings))
 
     def test_an_unreachable_server_stops_before_creating_anything(self):
-        def runner(args, env):
+        def runner(args, env, sql):
             return doctor.Completed(2, "", "psql: error: connection refused\n")
 
         findings = doctor.check_database("psql", LOCAL_URL, runner, {})

@@ -21,9 +21,9 @@ import secrets
 import shutil
 import subprocess
 import sys
-from collections.abc import Callable, Mapping
+from collections.abc import Mapping
 from pathlib import Path
-from typing import NamedTuple
+from typing import NamedTuple, Protocol
 from urllib.parse import unquote, urlsplit
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -48,7 +48,7 @@ BACKEND_KEYS = (
 FRONTEND_KEYS = ("API_BASE_URL", "NEXT_PUBLIC_SITE_URL", "APP_ENV")
 
 LOCAL_HOSTS = {"", "localhost", "127.0.0.1", "::1"}
-EXTENSIONS = ("pgcrypto", "pg_trgm")
+EXTENSIONS = {"pgcrypto": "create extension pgcrypto", "pg_trgm": "create extension pg_trgm"}
 COMMAND_TIMEOUT_SECONDS = 20
 
 OK, WARN, FAIL = "ok", "warn", "FAIL"
@@ -65,13 +65,15 @@ class Completed(NamedTuple):
     stderr: str
 
 
-Runner = Callable[[list[str], Mapping[str, str]], Completed]
+class Runner(Protocol):
+    def __call__(self, args: list[str], env: Mapping[str, str], sql: str | None = None) -> Completed: ...
 
 
-def run_command(args: list[str], env: Mapping[str, str]) -> Completed:
+def run_command(args: list[str], env: Mapping[str, str], sql: str | None = None) -> Completed:
     try:
         done = subprocess.run(
             args,
+            input=sql,
             env=dict(env),
             capture_output=True,
             text=True,
@@ -198,14 +200,15 @@ def is_local(target: DatabaseTarget) -> bool:
     return target.host in LOCAL_HOSTS or target.host.startswith("/")
 
 
-def psql_args(psql: str, target: DatabaseTarget, database: str, sql: str) -> list[str]:
+def psql_args(psql: str, target: DatabaseTarget, database: str, scratch: str) -> list[str]:
     args = [psql, "-X", "-w", "-q", "-A", "-t", "-v", "ON_ERROR_STOP=1"]
     args += ["-p", target.port, "-d", database]
     if target.host:
         args += ["-h", target.host]
     if target.user:
         args += ["-U", target.user]
-    return args + ["-c", sql]
+    # Variable substitution requires a script, not a single -c command.
+    return args + ["-v", f"scratch={scratch}", "-f", "-"]
 
 
 def server_version_finding(version_num: int) -> Finding:
@@ -243,8 +246,10 @@ def check_database(
     if target.password:
         psql_env["PGPASSWORD"] = target.password
 
+    scratch = f"ona_doctor_{secrets.token_hex(4)}"
+
     def query(database: str, sql: str) -> Completed:
-        return runner(psql_args(psql, target, database, sql), psql_env)
+        return runner(psql_args(psql, target, database, scratch), psql_env, sql)
 
     reached = query("postgres", "show server_version_num")
     number = reached.stdout.strip()
@@ -253,9 +258,7 @@ def check_database(
         return [Finding(FAIL, f"cannot reach the PostgreSQL server: {reason}")]
     findings = [server_version_finding(int(number))]
 
-    # Generated names and fixed extension names need no quoting in psql's -c argument.
-    scratch = f"ona_doctor_{secrets.token_hex(4)}"
-    created = query("postgres", f"create database {scratch}")
+    created = query("postgres", 'create database :"scratch"')
     if created.returncode != 0:
         message = "cannot create a scratch database"
         if "permission denied" in created.stderr.lower():
@@ -268,15 +271,15 @@ def check_database(
         return findings
     findings.append(Finding(OK, "can create a scratch database"))
     try:
-        for extension in EXTENSIONS:
-            made = query(scratch, f"create extension {extension}")
+        for extension, statement in EXTENSIONS.items():
+            made = query(scratch, statement)
             if made.returncode == 0:
                 findings.append(Finding(OK, f"extension {extension} can be created"))
             else:
                 text = f"extension {extension} cannot be created"
                 findings.append(Finding(FAIL, text))
     finally:
-        cleanup = f"drop database if exists {scratch} with (force)"
+        cleanup = 'drop database if exists :"scratch" with (force)'
         if query("postgres", cleanup).returncode and query("postgres", cleanup).returncode:
             text = f"scratch database {scratch} was left behind; drop it by hand."
             findings.append(Finding(WARN, text))
