@@ -1,0 +1,79 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useRef, useState } from "react";
+import { Icon } from "@/components/icons/Icon";
+import { copy } from "@/lib/copy";
+
+const links = [
+  { href: "/", label: copy.home },
+  { href: "/#advice", label: copy.advice },
+];
+
+export function Nav() {
+  const [open, setOpen] = useState(false);
+  const toggle = useRef<HTMLButtonElement>(null);
+  return (
+    <nav
+      className="text-right"
+      onKeyDown={(event) => {
+        if (open && event.key === "Escape") {
+          setOpen(false);
+          toggle.current?.focus();
+        }
+      }}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
+      }}
+    >
+      <button
+        type="button"
+        ref={toggle}
+        className="inline-flex min-h-target items-center gap-1 rounded-control border border-border px-2 sm:hidden"
+        aria-expanded={open}
+        aria-controls="links"
+        onClick={() => setOpen(!open)}
+      >
+        {copy.menu}
+        <Icon name="chevron" />
+      </button>
+      <ul
+        id="links"
+        className={
+          open
+            ? "flex flex-col sm:flex-row sm:gap-4"
+            : "hidden sm:flex sm:gap-4"
+        }
+      >
+        {links.map(({ href, label }) => (
+          <li key={href}>
+            <Link prefetch={false} href={href} onClick={() => setOpen(false)}>
+              {label}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+}
+
+export function Header({ notice }: { notice: string | null }) {
+  const path = usePathname();
+  return (
+    <header id="top" tabIndex={-1} className="border-b border-rule">
+      {notice && <p className="border-b border-rule py-2">{notice}</p>}
+      <div className="flex items-start justify-between gap-2 py-4">
+        <div>
+          <p className="font-semibold">{copy.name}</p>
+          {path === "/" && (
+            <p lang="ny" className="text-caption text-muted">
+              {copy.tagline}
+            </p>
+          )}
+        </div>
+        <Nav key={path} />
+      </div>
+    </header>
+  );
+}
