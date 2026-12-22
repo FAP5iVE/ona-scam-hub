@@ -8,30 +8,32 @@ Seeded from `docs/plan/06-STACK-AND-CONSTRAINTS.md` §2. The exact version, the 
 
 ## Backend runtime
 
+On 22 Dec 2026, `pip-audit` 2.10.1 found no known vulnerabilities in the 83 packages listed by `pip freeze` after installing the runtime and tooling on Windows with Python 3.12.10. Each backend row marked `clean` refers to that scan.
+
 | Package | Purpose | Version | Licence | Audit |
 |---|---|---|---|---|
-| `fastapi` | HTTP framework | at pin | at pin | at pin |
-| `uvicorn[standard]` | ASGI server | at pin | at pin | at pin |
-| `pydantic` | request and response models, v2 | at pin | at pin | at pin |
-| `pydantic-settings` | settings from the environment | at pin | at pin | at pin |
-| `psycopg[binary,pool]` | PostgreSQL driver, v3 only, with the connection pool | at pin | at pin | at pin |
-| `PyJWT` | signed access tokens | at pin | at pin | at pin |
-| `argon2-cffi` | password and secret hashing | at pin | at pin | at pin |
-| `python-multipart` | form parsing required by FastAPI | at pin | at pin | at pin |
+| `fastapi` | HTTP framework | 0.168.4 | MIT | clean |
+| `uvicorn[standard]` | ASGI server | 0.58.0 | BSD-3-Clause | clean |
+| `pydantic` | request and response models, v2 | 2.14.4 | MIT | clean |
+| `pydantic-settings` | settings from the environment | 2.16.4 | MIT | clean |
+| `psycopg[binary,pool]` | PostgreSQL driver, v3 only, with the connection pool | 3.3.10 | LGPL-3.0-only | clean |
+| `PyJWT` | signed access tokens | 2.15.1 | MIT | clean |
+| `argon2-cffi` | password and secret hashing | 25.1.0 | MIT | clean |
+| `python-multipart` | form parsing required by FastAPI | 0.0.37 | Apache-2.0 | clean |
 
 ## Backend test and tooling
 
 | Package | Purpose | Version | Licence | Audit |
 |---|---|---|---|---|
-| `pytest` | test runner | at pin | at pin | at pin |
-| `pytest-asyncio` | async tests | at pin | at pin | at pin |
-| `httpx` | test client for the API | at pin | at pin | at pin |
-| `pytest-cov` | coverage | at pin | at pin | at pin |
-| `ruff` | lint and format | at pin | at pin | at pin |
-| `mypy` | type checking | at pin | at pin | at pin |
-| `pip-audit` | known-vulnerability scan | at pin | at pin | at pin |
-| `openapi-spec-validator` | validates `contracts/openapi.v1.yaml` | at pin | at pin | at pin |
-| `PyYAML` | reads the contract in scripts and tests | at pin | at pin | at pin |
+| `pytest` | test runner | 9.2.0 | MIT | clean |
+| `pytest-asyncio` | async tests | 1.5.0 | Apache-2.0 | clean |
+| `httpx` | test client for the API | 0.29.0 | BSD-3-Clause | clean |
+| `pytest-cov` | coverage | 7.1.0 | MIT | clean |
+| `ruff` | lint and format | 0.17.8 | MIT | clean |
+| `mypy` | type checking | 2.5.0 | MIT | clean |
+| `pip-audit` | known-vulnerability scan | 2.10.1 | Apache-2.0 | clean |
+| `openapi-spec-validator` | validates `contracts/openapi.v1.yaml` | 0.9.0 | Apache-2.0 | clean |
+| `PyYAML` | reads the contract in scripts and tests | 6.0.5 | MIT | clean |
 
 ## Frontend runtime
 
