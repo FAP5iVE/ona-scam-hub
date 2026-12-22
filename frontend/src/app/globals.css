@@ -1,18 +1,48 @@
 @import "tailwindcss";
 
-@theme {
+@theme static {
+  --color-*: initial;
   --color-bg: #faf8f3;
+  --color-surface: #ffffff;
   --color-text: #1c1b18;
   --color-muted: #5a5750;
+  --color-border: #8c877b;
   --color-rule: #d9d4c7;
   --color-link: #124e93;
+  --color-ink: #1c1b18;
+  --color-risk: #8f1d18;
+  --color-risk-bg: #fbecea;
+  --color-risk-line: #b3261e;
+  --color-review: #6b4200;
+  --color-review-bg: #fff2d9;
+  --color-review-line: #a86a00;
+  --color-unknown: #40484f;
+  --color-unknown-bg: #edf0f2;
+  --color-unknown-line: #6b747c;
+  --color-appeal: #1f4673;
+  --color-appeal-bg: #e7eef7;
+  --color-appeal-line: #3a6aa5;
+  --color-verified: #0b4f4d;
+  --color-verified-bg: #e3f2f0;
+  --color-verified-line: #1b7a76;
   --font-sans:
     ui-sans-serif, system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial,
     sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "Cascadia Mono", Consolas, monospace;
   --text-caption: 0.8125rem;
+  --text-secondary: 0.9375rem;
+  --text-body: 1rem;
+  --text-lead: 1.125rem;
+  --text-section: 1.375rem;
   --text-title: 1.875rem;
+  --font-weight-normal: 400;
+  --font-weight-semibold: 600;
+  --leading-normal: 1.5;
+  --leading-tight: 1.25;
   --container-measure: 66ch;
+  --spacing: 4px;
   --spacing-target: 44px;
+  --radius-control: 4px;
   --focus-width: 3px;
   --focus-offset: 2px;
 }
@@ -21,5 +51,43 @@
   :focus-visible {
     outline: var(--focus-width) solid var(--color-link);
     outline-offset: var(--focus-offset);
+  }
+  h1,
+  h2 {
+    @apply font-semibold leading-tight;
+  }
+  h1 {
+    @apply text-title;
+  }
+  h2 {
+    @apply text-section;
+  }
+  a {
+    @apply inline-flex min-h-target min-w-target items-center text-link underline;
+  }
+  code,
+  .font-mono {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@layer components {
+  .field {
+    @apply min-h-target w-full rounded-control border border-border bg-surface px-3 py-2 text-lead;
+    &:disabled {
+      @apply bg-bg text-muted;
+    }
+    &[aria-invalid="true"] {
+      @apply border-risk-line;
+    }
+  }
+  .action {
+    @apply inline-flex min-h-target min-w-target items-center justify-center gap-2 rounded-control border border-ink bg-ink px-4 py-2 font-semibold text-bg;
+    &:enabled:hover {
+      @apply border-link bg-link;
+    }
+    &:disabled {
+      @apply border-border bg-bg text-muted;
+    }
   }
 }
