@@ -168,14 +168,16 @@ class DatabaseTests(unittest.TestCase):
         findings = doctor.check_database("psql", LOCAL_URL, runner, {})
         self.assertNotIn(doctor.FAIL, [f.level for f in findings])
         statements = runner.statements()
-        scratch = statements[1].split('"')[1]
-        self.assertTrue(scratch.startswith("ona_doctor_"))
+        self.assertRegex(statements[1], r"^create database ona_doctor_[0-9a-f]{8}$")
+        scratch = statements[1].split()[-1]
+        for args, _, _ in runner.calls:
+            self.assertIn("-w", args)
         self.assertEqual(
             statements[2:],
             [
-                'create extension "pgcrypto"',
-                'create extension "pg_trgm"',
-                f'drop database if exists "{scratch}" with (force)',
+                "create extension pgcrypto",
+                "create extension pg_trgm",
+                f"drop database if exists {scratch} with (force)",
             ],
         )
 

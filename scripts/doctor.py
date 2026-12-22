@@ -199,7 +199,7 @@ def is_local(target: DatabaseTarget) -> bool:
 
 
 def psql_args(psql: str, target: DatabaseTarget, database: str, sql: str) -> list[str]:
-    args = [psql, "-X", "-q", "-A", "-t", "-v", "ON_ERROR_STOP=1"]
+    args = [psql, "-X", "-w", "-q", "-A", "-t", "-v", "ON_ERROR_STOP=1"]
     args += ["-p", target.port, "-d", database]
     if target.host:
         args += ["-h", target.host]
@@ -253,22 +253,30 @@ def check_database(
         return [Finding(FAIL, f"cannot reach the PostgreSQL server: {reason}")]
     findings = [server_version_finding(int(number))]
 
+    # Generated names and fixed extension names need no quoting in psql's -c argument.
     scratch = f"ona_doctor_{secrets.token_hex(4)}"
-    created = query("postgres", f'create database "{scratch}"')
+    created = query("postgres", f"create database {scratch}")
     if created.returncode != 0:
-        findings.append(Finding(FAIL, "cannot create a scratch database, check CREATEDB permission"))
+        message = "cannot create a scratch database"
+        if "permission denied" in created.stderr.lower():
+            message += ", check CREATEDB permission"
+        elif created.stderr == "TimeoutExpired":
+            message += f", psql timed out after {COMMAND_TIMEOUT_SECONDS} seconds"
+        else:
+            message += f", psql exited {created.returncode}"
+        findings.append(Finding(FAIL, message))
         return findings
     findings.append(Finding(OK, "can create a scratch database"))
     try:
         for extension in EXTENSIONS:
-            made = query(scratch, f'create extension "{extension}"')
+            made = query(scratch, f"create extension {extension}")
             if made.returncode == 0:
                 findings.append(Finding(OK, f"extension {extension} can be created"))
             else:
                 text = f"extension {extension} cannot be created"
                 findings.append(Finding(FAIL, text))
     finally:
-        cleanup = f'drop database if exists "{scratch}" with (force)'
+        cleanup = f"drop database if exists {scratch} with (force)"
         if query("postgres", cleanup).returncode and query("postgres", cleanup).returncode:
             text = f"scratch database {scratch} was left behind; drop it by hand."
             findings.append(Finding(WARN, text))
