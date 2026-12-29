@@ -15,7 +15,6 @@ export const copy = {
   testing: "Use only synthetic details for testing.",
   legal: "© Ona Scam Hub",
   home: "Home",
-  advice: "Payment advice",
   top: "Back to top",
   menu: "Menu",
   loading: "Loading",
@@ -96,5 +95,114 @@ export const lookup = {
     label: "Website",
     hint: "Use a domain or a full web address.",
     error: "Enter a domain or a web address starting with http:// or https://.",
+  },
+} as const;
+
+export const pages = {
+  feed: {
+    title: "Recent flags",
+    note: "Published warnings will show a masked identifier, the report tags and the last flagged date.",
+  },
+  login: {
+    title: "Log in",
+    note: "Use your account to submit a report or see the reports you filed.",
+  },
+  register: {
+    title: "Create an account",
+    note: "An account lets you submit a report. Use only synthetic details in the demo.",
+  },
+  verifyPhone: {
+    title: "Verify your phone",
+    note: "Phone verification is required before you can file a report that counts toward a warning.",
+  },
+  report: {
+    title: "Report a suspected scam",
+    note: "A verified account can report an attempt. Leave out names, transaction receipts and account credentials.",
+  },
+  account: {
+    title: "Your account",
+    note: "Your reports will appear here with masked identifiers. You can retract a report you submitted.",
+  },
+  appeal: {
+    title: "Appeal a listing",
+    note: "You must prove control of the listed phone number before starting an appeal.",
+  },
+  merchantOnboard: {
+    title: "Create a merchant profile",
+    note: "Create a profile to share public business information with customers.",
+  },
+  merchantDashboard: {
+    title: "Merchant dashboard",
+    note: "Manage your public profile and see its verification status.",
+  },
+  merchantVerification: {
+    title: "Merchant verification",
+    note: "A verification check covers a phone or business. It does not change a warning for an identifier.",
+  },
+  moderation: {
+    title: "Moderation queue",
+    note: "Authorized moderators will find cases awaiting review here.",
+  },
+  admin: {
+    title: "Administration",
+    note: "Authorized administrators will find account and service controls here.",
+  },
+  audit: {
+    title: "Audit history",
+    note: "Authorized administrators can review recorded decisions and role changes.",
+  },
+  unavailable: "This feature is still being built.",
+  retry: "Try again",
+  notFound: "Page not found",
+  notFoundNote: "Check the address or return to the home page.",
+  draft: "Draft, pending review by a Malawian lawyer",
+  how: {
+    title: "How this works",
+    sections: [
+      {
+        title: "What a warning shows",
+        text: "Several independent, eligible reports can lead to a high-risk warning. Staff can also apply a high-risk warning after review. Published warnings may show report tags and dates. Reports under review do not show those details.",
+      },
+      { title: "Before paying", text: publicCopy.caution },
+      {
+        title: "If a listing is about your number",
+        text: "You can appeal after proving you control the phone number. An open appeal is shown while it is reviewed.",
+      },
+      {
+        title: "Merchant verification",
+        text: "Verification means a phone or business check was performed. It does not change warnings or guarantee a transaction.",
+      },
+    ],
+  },
+  privacy: {
+    title: "Privacy",
+    sections: [
+      {
+        title: "Demo data",
+        text: "Use fictional details only. Do not enter real names, phone numbers, email addresses or payment information.",
+      },
+      {
+        title: "What is shown publicly",
+        text: "Lookup results do not repeat what you typed. The recent flags feed uses masked identifiers. Reporter identities, contact details and report descriptions stay private.",
+      },
+      {
+        title: "Reports and appeals",
+        text: "You can retract a report you filed. If a listing concerns a phone number you control, you can appeal. The purposes, retention periods and public presentation are awaiting legal review.",
+      },
+    ],
+  },
+  terms: {
+    title: "Terms",
+    sections: [
+      { title: "Payment decisions", text: publicCopy.caution },
+      {
+        title: "Using the demo",
+        text: "Use fictional information and reports only. Do not submit anyone’s personal details, transaction receipts or account credentials.",
+      },
+      {
+        title: "Reports and disputes",
+        text: "Reports are subject to review. You must not report your own identifier. If you control a listed phone number, you can appeal the listing.",
+      },
+    ],
   },
 } as const;
