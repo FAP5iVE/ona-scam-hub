@@ -34,7 +34,8 @@ async function proxy(request: NextRequest) {
   const body =
     request.headers.get("Content-Length") === "0" ? null : request.body;
   if (method !== "GET") {
-    const site = process.env["NEXT_PUBLIC_SITE_URL"];
+    // A direct NEXT_PUBLIC_ lookup is frozen by Next at build time.
+    const { NEXT_PUBLIC_SITE_URL: site } = process.env;
     if (!site || request.headers.get("Origin") !== site)
       return refuse("forbidden");
     if (
