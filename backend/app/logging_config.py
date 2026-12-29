@@ -4,8 +4,18 @@ from contextvars import ContextVar
 from datetime import UTC, datetime
 
 request_id: ContextVar[str | None] = ContextVar("request_id", default=None)
-_EVENTS = frozenset({"health_checked"})
-_LOGGERS = frozenset({"root", "app.main", "uvicorn", "uvicorn.error", "httpx"})
+_EVENTS = frozenset({"health_checked", "unexpected_error"})
+_LOGGERS = frozenset(
+    {
+        "root",
+        "app.main",
+        "app.api.routers.health",
+        "app.api.error_handlers",
+        "uvicorn",
+        "uvicorn.error",
+        "httpx",
+    }
+)
 
 
 class JsonFormatter(logging.Formatter):

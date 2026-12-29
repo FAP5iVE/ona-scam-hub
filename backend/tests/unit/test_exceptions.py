@@ -51,3 +51,8 @@ def test_only_structured_validation_hints_are_returned() -> None:
     for unsafe in (hints, {"reason": "raw input"}):
         with pytest.raises(ValueError, match="Only field and reason"):
             ValidationDomainError(details=unsafe)
+
+
+def test_rate_limit_delay_cannot_be_negative() -> None:
+    with pytest.raises(ValueError, match="cannot be negative"):
+        RateLimitError(retry_after_seconds=-1)

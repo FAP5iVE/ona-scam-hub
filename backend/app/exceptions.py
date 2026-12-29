@@ -98,6 +98,18 @@ class RateLimitError(DomainError):
     http_status = 429
     _codes = ("rate_limited", "daily_limit")
 
+    def __init__(
+        self,
+        *,
+        retry_after_seconds: int = 0,
+        code: str | None = None,
+        details: dict[str, str] | None = None,
+    ) -> None:
+        if retry_after_seconds < 0:
+            raise ValueError("Retry delay cannot be negative")
+        super().__init__(code=code, details=details)
+        self.retry_after_seconds = retry_after_seconds
+
 
 class UnavailableError(DomainError):
     http_status = 503

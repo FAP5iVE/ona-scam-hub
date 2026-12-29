@@ -13,3 +13,9 @@ flowchart LR
 ```
 
 The [HTTP contract](spec/07-API-CONTRACT.md) owns wire shapes and roles. The [database spec](spec/04-DB-SPEC.md) owns migrations and row integrity. The [product rules](spec/03-PRODUCT-RULES.md) own what a risk status means and what can be public. The fixture server is planned; not all application routes are implemented. For the synthetic demo, the hosting plan is documented in the [stack](plan/06-STACK-AND-CONSTRAINTS.md).
+
+The FastAPI lifespan opens and closes the database pool. Routes that change data use the `Transaction` dependency so the database commits before the response starts. The dependency sets the request ID in the audit session. Authentication code can set the actor once it resolves the user. The liveness handler stays database-free until BP-06 adds the full health and readiness checks.
+
+From `backend`, start the API with `uvicorn app.main:create_app --factory --no-proxy-headers`. The flag preserves the immediate peer address for FastAPI. FastAPI only accepts `X-Forwarded-For` with one IP literal and a matching `X-Proxy-Auth` credential (DX-6). The authenticated BFF can forward a single canonical UUID v4 in `X-Request-ID`. FastAPI generates an ID when that header is missing or fails validation.
+
+For QA-01, use `uvicorn app.main:create_app --factory --no-proxy-headers --host 0.0.0.0 --port $PORT` as the Render start command.

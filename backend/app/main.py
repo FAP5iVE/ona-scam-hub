@@ -1,49 +1,58 @@
-import logging
-from collections.abc import Awaitable, Callable
-from uuid import uuid4
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, Request, Response
+from fastapi import FastAPI
+from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
+from starlette.middleware.exceptions import ExceptionMiddleware
 
+from app.api.error_handlers import (
+    domain_error,
+    method_not_allowed,
+    request_validation_error,
+    route_not_found,
+    unexpected_error,
+)
+from app.api.routers import api_router
 from app.config import Settings
-from app.logging_config import configure_logging, request_id
-from app.schemas.health import Health
-
-logger = logging.getLogger(__name__)
+from app.db.database import Database
+from app.exceptions import DomainError
+from app.logging_config import configure_logging
+from app.middleware.request_id import RequestIDMiddleware
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings if settings is not None else Settings()
     configure_logging(settings.LOG_LEVEL)
-    app = FastAPI(title="Ona Scam Hub API", version="1.0.0")
-    app.state.settings = settings
 
-    @app.middleware("http")
-    async def correlate_request(
-        request: Request, call_next: Callable[[Request], Awaitable[Response]]
-    ) -> Response:
-        correlation = str(uuid4())
-        previous = request_id.set(correlation)
+    @asynccontextmanager
+    async def lifespan(application: FastAPI) -> AsyncIterator[None]:
+        database = Database(settings)
+        await database.open()
+        application.state.database = database
         try:
-            response = await call_next(request)
-            response.headers["X-Request-ID"] = correlation
-            return response
+            yield
         finally:
-            request_id.reset(previous)
+            application.state.database = None
+            await database.close()
 
-    @app.get(
-        "/api/v1/health",
-        operation_id="health",
-        openapi_extra={"x-roles": ["public"], "x-rate-limit-group": "none"},
-        responses={
-            200: {
-                "headers": {
-                    "X-Request-ID": {"required": True, "schema": {"type": "string", "minLength": 1}}
-                }
-            }
-        },
+    app = FastAPI(title="Ona Scam Hub API", version="1.0.0", lifespan=lifespan)
+    app.state.settings = settings
+    app.state.database = None
+    app.include_router(api_router, prefix="/api/v1")
+
+    app.add_exception_handler(DomainError, domain_error)
+    app.add_exception_handler(RequestValidationError, request_validation_error)
+    app.add_exception_handler(404, route_not_found)
+    app.add_exception_handler(405, method_not_allowed)
+    # Render unexpected route failures before the outer CORS and request ID middleware finish.
+    app.add_middleware(ExceptionMiddleware, handlers={Exception: unexpected_error})
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=settings.CORS_ORIGINS,
+        allow_methods=["GET", "POST", "PATCH"],
+        allow_headers=["Authorization", "Content-Type"],
+        expose_headers=["X-Request-ID", "Retry-After"],
     )
-    async def health() -> Health:
-        logger.info("health_checked")
-        return Health(status="ok")
-
+    app.add_middleware(RequestIDMiddleware, settings=settings)
     return app

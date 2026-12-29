@@ -50,5 +50,13 @@ async def test_health_rejects_post_and_preserves_request_correlation() -> None:
     async with httpx.AsyncClient(transport=transport, base_url="http://example.test") as client:
         response = await client.post("/api/v1/health")
     assert response.status_code == 405
-    assert response.headers["X-Request-ID"]
+    assert response.headers["Allow"] == "GET"
+    assert response.headers["Cache-Control"] == "no-store"
+    assert response.json() == {
+        "error": {
+            "code": "method_not_allowed",
+            "message": "Method not allowed.",
+            "request_id": response.headers["X-Request-ID"],
+        }
+    }
     assert request_id.get() is None
