@@ -4,7 +4,7 @@ Use [UI direction](../plan/05-UI-DIRECTION.md) for appearance and [frontend spec
 
 ## Page shell
 
-The [root layout](../../frontend/src/app/layout.tsx) owns the skip target, page width and gutters. Each page supplies one h1 in main. The wordmark stays on the left. At sm and above links appear inline on the right. The initial destinations are Home and Payment advice. FP-05 adds the public routes and role links.
+The [root layout](../../frontend/src/app/layout.tsx) owns the skip target, page width and gutters. Each page supplies one h1 in main. The wordmark stays on the left. At sm and above links appear inline on the right. Visitors see Home, Recent flags, How this works and Log in. The footer links to Privacy and Terms.
 
 | Component | Use and props | Behavior and tokens |
 | --- | --- | --- |
@@ -37,4 +37,29 @@ The [field preview](../../frontend/src/app/%255Fkit/FieldPreview.tsx) exercises 
 | `ui/Feedback.tsx` Skeleton | Waiting text block, no props. | Two static rule-colored lines hidden from assistive technology. Pair with a readable status. |
 | `icons/Icon.tsx` Icon | Pair with visible text in navigation and feedback. Pass name from warning, info, clock, check, flag, search, external or chevron. | Inline size-6 SVG, currentColor, 2 px stroke, hidden from screen readers. |
 
-The token matrix is in `tests/tokens.test.ts`. Use `tests/kit.test.tsx` for the route guard, field states and feedback, `tests/home.test.tsx` for shell copy and `e2e/{home,shell}.spec.ts` for keyboard, accessibility and route denial. FP-04 owns status and masking. FP-07 owns identifier selection and validation.
+The token matrix is in `tests/tokens.test.ts`. Use `tests/kit.test.tsx` for the route guard, field states and feedback, `tests/home.test.tsx` for shell copy and `e2e/{home,shell}.spec.ts` for keyboard, accessibility and route denial. Lookup components are listed below.
+
+## Lookup feedback
+
+| Component | Use and props | Behavior and tokens |
+| --- | --- | --- |
+| `status/StatusBanner.tsx` StatusBanner | Pass the parsed LookupResponse. | API wording and status icon, followed by pinned caution. Only high risk shows tags and the last flagged date, in Malawi time. A local appeal link requires an available appeal. |
+| `status/TagChip.tsx` TagChip | Pass an API tag. | Label in a bordered rectangle using the control radius and secondary text. |
+| `status/MaskedValue.tsx` MaskedValue | Pass the masked identifier supplied by the API. | Renders a validated mask in monospace. Invalid values produce no output. |
+| `status/CarrierBadge.tsx` CarrierBadge | Pass a carrier hint or null. | Muted secondary text identifies a possible network. Empty hints produce no output. |
+
+## Route states and public guides
+
+| Component | Use and props | Behavior and tokens |
+| --- | --- | --- |
+| `layout/FoundationPage.tsx` FoundationPage | A route without working data or forms yet. Pass its title and next-step copy. | Announces the current scope, offers a route home, and avoids claiming an empty dataset. |
+| `layout/FoundationPage.tsx` PageLoading | Route loading boundary. | Reuses Spinner and Skeleton for a readable and static waiting state. |
+| `layout/FoundationPage.tsx` ReadingPage | How it works, privacy and terms. Pass sections and a draft flag for legal pages. | One h1 followed by short headed sections. Shows the draft notice above legal copy. |
+
+The shell starts with visitor links. Nav accepts a role for the account, merchant, moderator and admin links. Route authorization follows the backend tasks. The global error boundary uses Alert and Button with the shared safe message and a retry action.
+
+## Identifier check form
+
+| Component | Use and props | Behavior and tokens |
+| --- | --- | --- |
+| `lookup/LookupForm.tsx` LookupForm | onCheck receives the canonical type and value. Supply pending while a check runs. | The native selector changes the label, hint and keyboard. Blur shows a linked error. Check focuses the error summary or passes the value to the caller. The form uses no network or storage. |
