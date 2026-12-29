@@ -80,13 +80,30 @@ export function Header({ notice }: { notice: string | null }) {
     <header id="top" tabIndex={-1} className="border-b border-rule">
       {notice && <p className="border-b border-rule py-2">{notice}</p>}
       <div className="flex items-start justify-between gap-2 py-4">
-        <div>
-          <p className="font-semibold">{copy.name}</p>
-          {path === "/" && (
-            <p lang="ny" className="text-caption text-muted">
-              {copy.tagline}
-            </p>
-          )}
+        <div className="flex min-w-0 items-center gap-1 sm:block sm:shrink-0">
+          <picture className="shrink-0">
+            <source
+              media="(min-width: 40rem)"
+              srcSet="/brand/ona-horizontal.svg"
+              width={107}
+              height={32}
+            />
+            <img
+              src="/brand/ona-icon.svg"
+              alt=""
+              width={40}
+              height={40}
+              className="size-10 sm:h-auto sm:w-44"
+            />
+          </picture>
+          <div className="min-w-0 wrap-anywhere sm:pl-3">
+            <p className="font-semibold sm:sr-only">{copy.name}</p>
+            {path === "/" && (
+              <p lang="ny" className="text-caption text-muted">
+                {copy.tagline}
+              </p>
+            )}
+          </div>
         </div>
         <Nav key={path} />
       </div>

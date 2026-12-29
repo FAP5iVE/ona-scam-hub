@@ -6,7 +6,11 @@ import { Footer, SkipLink } from "@/components/layout/Shell";
 import { QueryProvider } from "@/lib/query/provider";
 import "./globals.css";
 
-export const metadata: Metadata = { title: copy.name };
+const site = process.env["NEXT_PUBLIC_SITE_URL"];
+export const metadata: Metadata = {
+  title: copy.name,
+  metadataBase: site ? new URL(site) : null,
+};
 export const dynamic = "force-dynamic";
 
 export default function RootLayout({ children }: { children: ReactNode }) {
