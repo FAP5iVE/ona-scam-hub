@@ -65,6 +65,7 @@ def secret_lines(contents: bytes) -> set[int]:
 
 def secret_scan(root: Path, env: dict[str, str]) -> int:
     findings: set[tuple[str, int]] = set()
+    credential_files: set[str] = set()
     try:
         visible = scan_git(root, env, "ls-files", "-z", "--cached", "--others", "--exclude-standard")
         staged = scan_git(root, env, "diff", "--cached", "--name-only", "--diff-filter=ACMRT", "-z", "--")
@@ -72,6 +73,12 @@ def secret_scan(root: Path, env: dict[str, str]) -> int:
         paths = set(visible.decode("utf-8").split("\0")) - {""}
         for name in paths | staged_paths:
             path = root / name
+            filename = path.name.lower()
+            if filename in {".env", "env.zip"} or (
+                filename.startswith(".env.") and filename != ".env.example"
+            ):
+                credential_files.add(name)
+                continue
             lines = set()
             if not name.startswith("archive/"):
                 if path.is_symlink():
@@ -84,9 +91,11 @@ def secret_scan(root: Path, env: dict[str, str]) -> int:
     except (OSError, UnicodeError, subprocess.CalledProcessError):
         report("BLOCKED", "secret scan could not read candidate files")
         return MISSING
+    for name in sorted(credential_files):
+        report("FAIL", f"credential file must stay out of Git: {name}")
     for name, line in sorted(findings):
         report("FAIL", f"possible secret at {name}:{line}")
-    if findings:
+    if findings or credential_files:
         return FAILED
     report("PASS", "secret scan")
     return 0
