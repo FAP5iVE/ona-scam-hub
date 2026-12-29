@@ -65,3 +65,30 @@ export const kit = {
     chevron: "Chevron",
   },
 } as const;
+
+export const lookup = {
+  type: "What do you want to check?",
+  check: "Check",
+  invalid: "Check the highlighted field and try again.",
+  phone: {
+    label: "Phone number",
+    hint: "Start with 0, +265 or 00265.",
+    error: "Enter a Malawi mobile number with the correct prefix.",
+  },
+  email: {
+    label: "Email address",
+    hint: "Use the full address without a display name.",
+    error: "Enter an email address with a name and a domain.",
+  },
+  social: {
+    label: "Social account",
+    hint: "Use the platform and handle, such as x:@fixture.",
+    error:
+      "Use facebook, instagram, tiktok, whatsapp or x, followed by a colon and a handle.",
+  },
+  website: {
+    label: "Website",
+    hint: "Use a domain or a full web address.",
+    error: "Enter a domain or a web address starting with http:// or https://.",
+  },
+} as const;
