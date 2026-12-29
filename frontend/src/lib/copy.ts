@@ -1,11 +1,17 @@
 import publicCopy from "../../../shared/public-copy.json";
 
+export { publicCopy };
+
 export const copy = {
   name: "Ona Scam Hub",
   tagline: "Ona kaye usanatumize",
   skip: "Skip to main content",
   heading: "Before you send money",
   caution: publicCopy.caution,
+  howItWorks: "How this works",
+  appeal: "Is this your number?",
+  lastFlagged: "Last flagged",
+  possibleCarrier: "Possible network",
   testing: "Use only synthetic details for testing.",
   legal: "© Ona Scam Hub",
   home: "Home",
