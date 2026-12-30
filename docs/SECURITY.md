@@ -15,3 +15,42 @@ The backend Session response carries credentials for the server-side BFF. The br
 The console sender is available for `dev`, `test` and `demo` and accepts only the configured synthetic phone namespace. It writes one isolated console event with the six-digit code and omits the phone. OTP requests return the same acceptance body for known and unknown phones. No caller can use the console sender in `prod`.
 
 Registration proofs bind the account and its canonical phone to a single purpose. The database stores a random per-proof nonce and a keyed digest. Resend replaces the open proof under an account lock. The TTL and allowed attempts come from `app_settings`. Verification updates the proof and account together, and failed attempts commit before the error response. Delivery is scheduled only after the issuance transaction commits. BA-04 adds per-phone and per-IP request limits.
+
+## Threats covered
+
+- Login budgets and uniform responses limit credential guessing and account discovery. The [local timing baseline](perf/auth-timing.md) compares unknown phones and wrong passwords.
+- OTP guessing, replay, and delivery abuse are limited by short-lived single-use proofs, attempt ceilings and separate phone and IP budgets.
+- Unauthorized access to account or staff routes is limited by the API role and ownership checks, server-owned browser sessions, and origin validation for browser writes.
+- Public data disclosure is limited by strict response shapes, identifier masks, and restricted logging. Report spam is limited by verification, submission budgets, and eligibility rules for reports that affect risk status.
+
+## Request limits
+
+The starting fixed windows come from DX-8. BA-04 applies them before route processing and returns a stable error with `Retry-After`. Counter keys represent a route group and a keyed subject. Logs omit the raw phone number, identifier, account key, and address. QA-08 tunes the limits using the planned release measurements.
+
+| Group | Starting limit |
+| --- | --- |
+| Lookup | 20 per minute per IP and 200 per hour per authenticated account |
+| Login | 5 per 15 minutes per phone and IP, and 20 per 15 minutes per IP |
+| OTP request | 3 per 10 minutes per phone and 10 per hour per IP |
+| Registration | 5 per hour per IP |
+| Report submission | 10 per hour per account, plus the report service's daily limit |
+| Reads | 120 per minute per IP |
+
+A distributed or patient scraper can still obtain the public feed and query identifiers within its budgets. Only the public status and contract fields are exposed. The feed returns masks, and low-risk lookup responses omit tags, counts, and dates. Do not treat these ceilings as proof that enumeration is impossible.
+
+## OWASP Top 10
+
+This uses the [OWASP Top 10:2025](https://top10.owasp.org/2025/0x00_2025-Introduction/). Follow-up task IDs identify checks that still await later waves.
+
+| Category | Existing control and follow-up |
+| --- | --- |
+| A01 Broken Access Control | Server-owned role checks, report ownership, strict response fields, exact browser origin for writes, and allow-listed proxy routes. QA-06 reviews auth and the BFF. |
+| A02 Security Misconfiguration | Nonce CSP, no framing, hosted HSTS, privacy-safe errors, and explicit demo configuration. QA-15 verifies actual hosting settings. |
+| A03 Software Supply Chain Failures | Pinned Python and Node dependencies and committed npm lockfile. QA-11 checks dependencies and the release security evidence. |
+| A04 Cryptographic Failures | Standard library keyed lookup, approved JWT and Argon2id libraries, and TLS at the hosted boundary. Separate deployment secrets stay outside Git. |
+| A05 Injection | Strict inputs and parameterized SQL. React renders plain text and frontend CSP restricts scripts. |
+| A06 Insecure Design | Synthetic-only deployment boundary, minimal public fields, subject-scoped limits, and confirm-before-retract. QA-08 reviews rate-limit behavior. |
+| A07 Authentication Failures | Uniform login errors, rotating refresh credentials, single-use verification proofs, and HttpOnly cookies. QA-06 reviews remaining cases. |
+| A08 Software or Data Integrity Failures | Migration hashes and forward-only application, locked dependency versions, and strict contract fixtures. Deployment and rollback are verified in the release wave. |
+| A09 Security Logging and Alerting Failures | Correlation IDs, restricted request logs, database audit history, and no raw identifiers in limiter logs. Live alert routing and retention are deployment-owner evidence. |
+| A10 Mishandling of Exceptional Conditions | Transactional writes, fail-closed auth guards, safe fallback for unavailable API dependencies, and explicit optimistic rollback. |

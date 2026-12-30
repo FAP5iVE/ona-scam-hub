@@ -198,3 +198,31 @@ async def test_authorization_and_account_state_restrict_registration_proof(otp_a
         await connection.execute("UPDATE public.users SET is_active = false")
     assert (await _request(client)).status_code == 202
     assert sender.deliveries == []
+
+
+async def test_new_account_can_report_after_phone_verification(otp_api) -> None:
+    client, _, sender = otp_api
+    headers = await _register(client)
+    tags = await client.get("/api/v1/tags", params={"kind": "scam"})
+    assert tags.status_code == 200
+    payload = {
+        "identifier": {"type": "website", "value": "hosted-smoke.example.test"},
+        "tag_ids": [tags.json()["items"][0]["id"]],
+        "channel": "website",
+    }
+    _error(
+        await client.post("/api/v1/reports", json=payload, headers=headers),
+        403,
+        "unverified_phone",
+    )
+    assert (await _request(client)).status_code == 202
+    verified = await _verify(client, headers, sender.deliveries[-1][1])
+    assert verified.status_code == 200
+    assert verified.json()["phone_verified"] is True
+    report = await client.post("/api/v1/reports", json=payload, headers=headers)
+    assert report.status_code == 201
+    assert report.json()["masked_identifier"] == "***"
+    listed = await client.get("/api/v1/reports/mine", headers=headers)
+    assert listed.status_code == 200
+    (entry,) = listed.json()["items"]
+    assert entry == report.json()
