@@ -13,12 +13,14 @@ The owner deploys from the verified commit on `checkpoint/wave-three`. The Rende
      if ($LASTEXITCODE -ne 0) { throw "Migration failed" }
    }
    python scripts/dbtool.py status --remote
+   if ($LASTEXITCODE -ne 0) { throw "Migration ledger check failed" }
    python scripts/dbtool.py seed --remote
+   if ($LASTEXITCODE -ne 0) { throw "Synthetic seed failed" }
    ```
 
    The hosted seed only creates the `hosted-smoke.example.test` identifier. The local development seed and bulk performance data are for local use.
 3. In Render select the Wave 3 checkpoint. Use Python 3.12 from the repository root so the API can read `shared/public-copy.json`. Build with `pip install -r backend/requirements.txt` and start with `uvicorn app.main:create_app --factory --app-dir backend --no-proxy-headers --host 0.0.0.0 --port $PORT`.
-4. Set `ENV=demo`, `LOG_LEVEL=INFO`, `DATABASE_URL`, `IDENTIFIER_HMAC_KEY`, `JWT_SECRET`, and `PROXY_SHARED_SECRET` in Render. Set `OTP_SENDER=console` only if you need the synthetic demo verification flow. Leave `CORS_ORIGINS` empty unless a documented integration requires otherwise. Confirm the API's `/api/v1/health` returns database `up` and the migration version. Confirm `/api/v1/ready` returns `{"status":"ready"}`.
+4. Set `ENV=demo`, `LOG_LEVEL=INFO`, `DATABASE_URL`, `IDENTIFIER_HMAC_KEY`, `JWT_SECRET`, and `PROXY_SHARED_SECRET` in Render. Demo mode uses the console sender for synthetic verification. Leave `CORS_ORIGINS` empty unless a documented integration requires otherwise. Confirm the API's `/api/v1/health` returns database `up` and the migration version. Confirm `/api/v1/ready` returns `{"status":"ready"}`.
 
 ## Vercel
 
