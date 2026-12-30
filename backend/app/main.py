@@ -28,7 +28,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @asynccontextmanager
     async def lifespan(application: FastAPI) -> AsyncIterator[None]:
         database = Database(settings)
-        await database.open()
+        # Keep liveness available while the pool retries a cold or unavailable database.
+        await database.open(wait=False)
         application.state.database = database
         try:
             yield

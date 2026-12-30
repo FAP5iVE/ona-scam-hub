@@ -12,6 +12,36 @@ from unittest.mock import patch
 from scripts import local_checks, local_review
 
 
+class BackendCoverageTest(unittest.TestCase):
+    def test_coverage_floors_compare_exact_statement_and_branch_ratios(self):
+        general = {
+            "covered_lines": 80, "num_statements": 100,
+            "covered_branches": 70, "num_branches": 100,
+        }
+        protected = {
+            "covered_lines": 90, "num_statements": 100,
+            "covered_branches": 85, "num_branches": 100,
+        }
+        for change in (None, "statement", "branch"):
+            with self.subTest(change=change), tempfile.TemporaryDirectory() as scratch:
+                summary = dict(protected)
+                if change == "statement":
+                    summary.update(covered_lines=899, num_statements=1000)
+                if change == "branch":
+                    summary.update(covered_branches=849, num_branches=1000)
+                report = Path(scratch) / "coverage.json"
+                report.write_text(json.dumps({
+                    "totals": general,
+                    "files": {"app/domain/normalization.py": {"summary": summary}},
+                }), encoding="utf-8")
+                output = io.StringIO()
+                with contextlib.redirect_stdout(output):
+                    rc = local_checks.backend_coverage(report)
+                self.assertEqual(rc, 0 if change is None else 1)
+                if change is not None:
+                    self.assertIn(f"app/domain/normalization.py {change} coverage", output.getvalue())
+
+
 class ScratchDatabaseTest(unittest.TestCase):
     def test_replaces_owner_database_settings_only_with_the_explicit_local_target(self):
         env = {

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import re
 import secrets
@@ -10,6 +11,7 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from urllib.parse import unquote, urlsplit
 
 if __package__:
@@ -184,6 +186,36 @@ def database_checks(
     return 0
 
 
+def backend_coverage(path: Path) -> int:
+    try:
+        coverage = json.loads(path.read_text(encoding="utf-8"))
+        summaries = {"backend": coverage["totals"]}
+        for raw_name, measured in coverage["files"].items():
+            name = Path(raw_name).as_posix()
+            if name.startswith(("app/domain/", "app/security/", "app/services/")) or name in {
+                "app/api/deps.py", "app/api/error_handlers.py", "app/logging_config.py",
+                "app/middleware/request_id.py",
+            }:
+                summaries[name] = measured["summary"]
+        failed = False
+        for name, summary in summaries.items():
+            statements, branches = (80, 70) if name == "backend" else (90, 85)
+            for label, executed, total, floor in (
+                ("statement", "covered_lines", "num_statements", statements),
+                ("branch", "covered_branches", "num_branches", branches),
+            ):
+                if summary[executed] * 100 < summary[total] * floor:
+                    report("FAIL", f"{name} {label} coverage: {summary[executed]}/{summary[total]} below {floor}%")
+                    failed = True
+    except (OSError, ValueError, KeyError, TypeError):
+        report("BLOCKED", "backend coverage report is missing or invalid")
+        return MISSING
+    if failed:
+        return FAILED
+    report("PASS", "backend statement and branch coverage floors")
+    return 0
+
+
 def backend_checks(root: Path, env: dict[str, str], scratch: str | None, *, explicit: bool) -> int:
     backend = root / "backend"
     if not (backend / "pyproject.toml").is_file():
@@ -211,8 +243,11 @@ def backend_checks(root: Path, env: dict[str, str], scratch: str | None, *, expl
         if child_env is None:
             report("BLOCKED", "backend tests: use the isolated --scratch-db with TEST_DATABASE_URL")
             return MISSING
-    coverage = [sys.executable, "-m", "pytest", "--cov"]
-    return max(status, run_check("backend tests and coverage", coverage, backend, child_env))
+    with TemporaryDirectory(prefix="ona-coverage-") as scratch_report:
+        coverage_file = Path(scratch_report) / "backend.json"
+        coverage = [sys.executable, "-m", "pytest", "--cov", f"--cov-report=json:{coverage_file}"]
+        tests = run_check("backend tests and coverage", coverage, backend, child_env)
+        return max(status, tests) if status or tests else backend_coverage(coverage_file)
 
 
 def frontend_checks(root: Path, env: dict[str, str], *, explicit: bool) -> int:
