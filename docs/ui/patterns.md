@@ -84,3 +84,12 @@ The shell starts with visitor links. Nav accepts a role for the account, merchan
 | --- | --- | --- |
 | `feed/FlagFeed.tsx` FlagFeed | Receives the server's validated first page for the public feed. | Reuses MaskedValue, TagChip and LoadMore. Rows use border and secondary text tokens. Only an explicit request appends the next cursor page. |
 | `feed/FeedError.tsx` FeedError | Shows pinned feed failure copy and the safe request reference when supplied. | Reuses Alert. Pagination failures preserve already rendered flags. |
+
+## Report and account forms
+
+| Component | Use and props | Behavior and tokens |
+| --- | --- | --- |
+| `report/ReportForm.tsx` ReportForm | Report a synthetic identifier. | Reuses FormField, Alert and Button. Tags and brands use the shared query keys. Success shows the pinned receipt and no status count. |
+| `report/TagPicker.tsx` TagPicker | Choose one or more tags from the active scam vocabulary. | Uses native checkboxes inside a fieldset with a legend. Space toggles the focused tag. |
+| `report/ChannelSelect.tsx` ChannelSelect | Choose the contact channel. | Uses the shared Select and associates validation copy with the field. |
+| `account/MyReports.tsx` MyReports | Show the caller's masked records and confirm a retraction. | Reuses MaskedValue, Badge and LoadMore. Failed retraction restores the row while the same session remains active. |

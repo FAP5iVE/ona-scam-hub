@@ -86,3 +86,50 @@ it("shows the empty state without attempting a retraction", async () => {
     screen.queryByRole("button", { name: accountReportsCopy.retract }),
   ).toBeNull();
 });
+
+it("does not restore account cache after the BFF ends the session", async () => {
+  let respond!: (response: Response) => void;
+  const record = { ...list.body.items[0]!, status: "open" };
+  vi.stubGlobal(
+    "fetch",
+    vi.fn((path: string) =>
+      path.endsWith("/retract")
+        ? new Promise<Response>((resolve) => {
+            respond = resolve;
+          })
+        : Promise.resolve(
+            Response.json({ items: [record], next_cursor: null }),
+          ),
+    ),
+  );
+  render(
+    <QueryProvider>
+      <MyReports />
+    </QueryProvider>,
+  );
+  expect(await screen.findByText(record.masked_identifier)).toBeDefined();
+  fireEvent.click(
+    screen.getByRole("button", { name: accountReportsCopy.retract }),
+  );
+  fireEvent.click(
+    screen.getByRole("button", { name: accountReportsCopy.retract }),
+  );
+  expect(
+    await screen.findByText(accountReportsCopy.states.retracted),
+  ).toBeDefined();
+  respond(
+    Response.json(
+      {
+        error: {
+          code: "auth_invalid",
+          message: "Session ended",
+          request_id: "fixture",
+        },
+      },
+      { status: 401, headers: { "X-Ona-Session": "ended" } },
+    ),
+  );
+  await screen.findByRole("link", { name: "Log in" });
+  expect(screen.queryByText(record.masked_identifier)).toBeNull();
+  expect(getQueryClient().getQueryData(["reports", "mine"])).toBeUndefined();
+});

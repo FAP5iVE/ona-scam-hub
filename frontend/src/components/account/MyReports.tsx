@@ -6,12 +6,13 @@ import {
   useMutation,
   useQueryClient,
 } from "@tanstack/react-query";
-import { useState } from "react";
+import Link from "next/link";
+import { useEffect, useState } from "react";
 import { z } from "zod";
 import { MaskedValue } from "@/components/status/MaskedValue";
 import { Button, LoadMore } from "@/components/ui/Actions";
 import { Alert, Badge } from "@/components/ui/Feedback";
-import { apiRequest } from "@/lib/api/client";
+import { apiRequest, sessionEndedEvent } from "@/lib/api/client";
 import { accountReportsCopy, copy, pages } from "@/lib/copy";
 import { queryKeys } from "@/lib/query/keys";
 import { ReportPage } from "@/lib/schemas/report";
@@ -21,8 +22,15 @@ type Reports = InfiniteData<z.infer<typeof ReportPage>, string | null>;
 export function MyReports() {
   const cache = useQueryClient();
   const [confirmation, setConfirmation] = useState<string | null>(null);
+  const [sessionEnded, setSessionEnded] = useState(false);
+  useEffect(() => {
+    const endSession = () => setSessionEnded(true);
+    window.addEventListener(sessionEndedEvent, endSession);
+    return () => window.removeEventListener(sessionEndedEvent, endSession);
+  }, []);
   const reports = useInfiniteQuery({
     queryKey: queryKeys.reportsMine,
+    enabled: !sessionEnded,
     initialPageParam: null as string | null,
     queryFn: ({ pageParam, signal }) =>
       apiRequest(
@@ -46,7 +54,7 @@ export function MyReports() {
     onMutate: async (id) => {
       await cache.cancelQueries({ queryKey: queryKeys.reportsMine });
       const before = cache.getQueryData<Reports>(queryKeys.reportsMine);
-      cache.setQueryData<Reports>(
+      const optimistic = cache.setQueryData<Reports>(
         queryKeys.reportsMine,
         (cached) =>
           cached && {
@@ -61,17 +69,31 @@ export function MyReports() {
             })),
           },
       );
-      return before;
+      return { before, optimistic };
     },
-    onError: (_failure, _id, before) => {
-      if (before) cache.setQueryData(queryKeys.reportsMine, before);
+    onError: (_failure, _id, context) => {
+      // The session may have ended while the retraction was in flight.
+      if (
+        context?.before &&
+        cache.getQueryData(queryKeys.reportsMine) === context.optimistic
+      ) {
+        cache.setQueryData(queryKeys.reportsMine, context.before);
+      }
     },
     onSettled: () => {
       setConfirmation(null);
-      void cache.invalidateQueries({ queryKey: queryKeys.reportsMine });
+      if (cache.getQueryData(queryKeys.reportsMine)) {
+        void cache.invalidateQueries({ queryKey: queryKeys.reportsMine });
+      }
     },
   });
 
+  if (sessionEnded)
+    return (
+      <Link className="text-link underline" href="/login?returnTo=%2Faccount">
+        {pages.login.title}
+      </Link>
+    );
   if (reports.isPending)
     return <p role="status">{accountReportsCopy.loading}</p>;
   if (!reports.data)
