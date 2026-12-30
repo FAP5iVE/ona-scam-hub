@@ -208,3 +208,25 @@ export const pages = {
     ],
   },
 } as const;
+
+export const authCopy = {
+  phone: "Phone number",
+  password: "Password",
+  code: "Verification code",
+  loginFailed: "Log in failed. Check your details and try again.",
+  registerFailed:
+    "Could not create an account. Check your details and try again.",
+  phoneInvalid: "Enter your phone number.",
+  codeInvalid: "Enter the six-digit code.",
+  request: "Send code",
+  resend: "Send a new code",
+  verify: "Verify phone",
+  sent: "If the phone number is registered, a verification code was requested.",
+  retryIn: (seconds: number) =>
+    `Wait ${seconds} ${seconds === 1 ? "second" : "seconds"} before requesting another code.`,
+  requestFailed: "Could not request a code. Try again.",
+  verified: "Your phone is verified.",
+  otp_wrong: "That code did not match.",
+  otp_expired: "That code expired. Request a new code.",
+  otp_locked: "No attempts remain. Request a new code.",
+} as const;

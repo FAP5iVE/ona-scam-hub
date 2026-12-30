@@ -1,6 +1,5 @@
-import { FoundationPage } from "@/components/layout/FoundationPage";
-import { pages } from "@/lib/copy";
+import { AccountForm } from "@/components/auth/AccountForm";
 
-export default function LoginPage() {
-  return <FoundationPage {...pages.login} />;
+export default function Page() {
+  return <AccountForm mode="login" />;
 }

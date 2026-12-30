@@ -1,6 +1,5 @@
-import { FoundationPage } from "@/components/layout/FoundationPage";
-import { pages } from "@/lib/copy";
+import { VerifyPhoneForm } from "@/components/auth/VerifyPhoneForm";
 
 export default function VerifyPhonePage() {
-  return <FoundationPage {...pages.verifyPhone} />;
+  return <VerifyPhoneForm />;
 }

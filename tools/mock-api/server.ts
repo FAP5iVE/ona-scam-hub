@@ -30,12 +30,20 @@ const routes = Object.entries(contract.paths).flatMap(([path, operations]) =>
       .replace("{id}", "[1-9][0-9]{0,18}")
       .replace("{slug}", "[a-z0-9-]{3,48}");
     return {
+      operationId,
       method: method.toUpperCase(),
       path: new RegExp("^/api/v1" + pattern + "$"),
       cases,
     };
   }),
 );
+
+function mockToken(seconds: number) {
+  const payload = Buffer.from(
+    JSON.stringify({ exp: Math.floor(Date.now() / 1000) + seconds }),
+  ).toString("base64url");
+  return "eyJhbGciOiJub25lIn0." + payload + ".mock-only";
+}
 
 export function createMockApi() {
   return createServer((request, response) => {
@@ -60,7 +68,17 @@ export function createMockApi() {
     const payload = body?.error
       ? { error: { ...body.error, request_id: id } }
       : body;
-    response.end(status === 204 ? undefined : JSON.stringify(payload));
+    const session =
+      status < 300 &&
+      route &&
+      ["register", "login", "refresh"].includes(route.operationId)
+        ? {
+            ...payload,
+            access_token: mockToken(900),
+            refresh_token: mockToken(1209600),
+          }
+        : payload;
+    response.end(status === 204 ? undefined : JSON.stringify(session));
   });
 }
 

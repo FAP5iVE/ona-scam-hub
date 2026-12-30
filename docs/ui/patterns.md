@@ -70,3 +70,10 @@ The shell starts with visitor links. Nav accepts a role for the account, merchan
 | --- | --- | --- |
 | `lookup/LookupCheck.tsx` LookupCheck | Home-page client interaction. Reuses LookupForm and passes the outcome to LookupResult. | Posts the canonical input in the same-origin request body. Its mutation cache receives no identifier variables. Check is unavailable during a pending request or a valid cooldown. |
 | `lookup/LookupResult.tsx` LookupResult | Parsed response, safe error, pending and wake state, and remaining retry seconds. | Reuses StatusBanner, Alert and Skeleton. The wake notice appears after four seconds. Missing or invalid retry timing shows the pinned rate-limit message without a countdown. |
+
+## Account forms
+
+| Component | Use and props | Behavior and tokens |
+| --- | --- | --- |
+| `auth/AccountForm.tsx` AccountForm | Log in or register. Pass the mode for the current page. | Uses FormField, Input and Button. Session credentials travel in HttpOnly cookies and the form receives only the user summary. A failed login uses one message. |
+| `auth/VerifyPhoneForm.tsx` VerifyPhoneForm | Request a phone code or submit a six-digit code. | Uses FormField, Input and Button. Announces acceptance and verification, disables resend during cooldown, and shows distinct wrong, expired and locked messages. |

@@ -20,7 +20,21 @@ type Upstream = {
   signal?: AbortSignal;
 };
 
+type SessionOperation = "login" | "register" | "logout";
+
+export function fetchSession(operation: SessionOperation, options: Upstream) {
+  return fetchUpstream(
+    "/auth/" + operation,
+    { ...options, method: "POST" },
+    true,
+  );
+}
+
 export function fetchApi(path: string, options: Upstream) {
+  return fetchUpstream(path, options, false);
+}
+
+function fetchUpstream(path: string, options: Upstream, session: boolean) {
   const origin = new URL(process.env["API_BASE_URL"] ?? "");
   const method = options.method ?? "GET";
   const url = new URL("/api/v1" + path, origin);
@@ -32,7 +46,8 @@ export function fetchApi(path: string, options: Upstream) {
     origin.hash ||
     origin.username ||
     origin.password ||
-    !approvedRoute(method, path.split("?", 1)[0] ?? "", url.searchParams)
+    (!session &&
+      !approvedRoute(method, path.split("?", 1)[0] ?? "", url.searchParams))
   )
     throw new Error("Invalid backend request");
 
