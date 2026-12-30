@@ -63,3 +63,10 @@ The shell starts with visitor links. Nav accepts a role for the account, merchan
 | Component | Use and props | Behavior and tokens |
 | --- | --- | --- |
 | `lookup/LookupForm.tsx` LookupForm | onCheck receives the canonical type and value. Supply pending while a check runs. | The native selector changes the label, hint and keyboard. Blur shows a linked error. Check focuses the error summary or passes the value to the caller. The form uses no network or storage. |
+
+## Lookup interaction
+
+| Component | Use and props | Behavior and tokens |
+| --- | --- | --- |
+| `lookup/LookupCheck.tsx` LookupCheck | Home-page client interaction. Reuses LookupForm and passes the outcome to LookupResult. | Posts the canonical input in the same-origin request body. Its mutation cache receives no identifier variables. Check is unavailable during a pending request or a valid cooldown. |
+| `lookup/LookupResult.tsx` LookupResult | Parsed response, safe error, pending and wake state, and remaining retry seconds. | Reuses StatusBanner, Alert and Skeleton. The wake notice appears after four seconds. Missing or invalid retry timing shows the pinned rate-limit message without a countdown. |

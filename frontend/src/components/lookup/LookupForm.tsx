@@ -18,9 +18,14 @@ const keyboard = {
 type Props = {
   onCheck: (identifier: IdentifierInput) => void;
   pending?: boolean;
+  blocked?: boolean;
 };
 
-export function LookupForm({ onCheck, pending = false }: Props) {
+export function LookupForm({
+  onCheck,
+  pending = false,
+  blocked = false,
+}: Props) {
   const id = useId();
   const summary = useRef<HTMLDivElement>(null);
   const [type, setType] = useState<IdentifierInput["type"]>("phone");
@@ -39,7 +44,7 @@ export function LookupForm({ onCheck, pending = false }: Props) {
       noValidate
       onSubmit={(event) => {
         event.preventDefault();
-        if (pending) return;
+        if (pending || blocked) return;
         const parsed = NormalizedIdentifier.safeParse({ type, value });
         if (parsed.success) {
           onCheck(parsed.data);
@@ -99,6 +104,7 @@ export function LookupForm({ onCheck, pending = false }: Props) {
       </FormField>
       <Button
         type="submit"
+        disabled={blocked}
         pending={pending}
         onMouseDown={(event) => {
           // An error on blur can shift Check out from under the pointer before click.

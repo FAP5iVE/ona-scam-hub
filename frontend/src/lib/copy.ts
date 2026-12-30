@@ -74,6 +74,8 @@ export const kit = {
 export const lookup = {
   type: "What do you want to check?",
   check: "Check",
+  retryIn: (seconds: number) =>
+    `Try again in ${seconds} ${seconds === 1 ? "second" : "seconds"}.`,
   invalid: "Check the highlighted field and try again.",
   phone: {
     label: "Phone number",

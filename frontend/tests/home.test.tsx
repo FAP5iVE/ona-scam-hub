@@ -4,6 +4,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, expect, it, vi } from "vitest";
 import Home from "@/app/(public)/page";
 import RootLayout from "@/app/layout";
+import { QueryProvider } from "@/lib/query/provider";
 import publicCopy from "../../shared/public-copy.json";
 
 afterEach(() => {
@@ -11,7 +12,11 @@ afterEach(() => {
 });
 
 it("shows the pinned caution without a lookup status", () => {
-  render(<Home />);
+  render(
+    <QueryProvider>
+      <Home />
+    </QueryProvider>,
+  );
   expect(screen.getByText(publicCopy.caution)).toBeDefined();
   expect(screen.queryByRole("status")).toBeNull();
 });
