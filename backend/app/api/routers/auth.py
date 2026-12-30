@@ -2,14 +2,10 @@ from typing import Annotated
 
 from fastapi import APIRouter, BackgroundTasks, Depends, Request, Response
 from fastapi.responses import JSONResponse
-from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
-from app.api.deps import Transaction, get_settings
+from app.api.deps import AppSettings, CurrentUser, RegistrationProofUser, Transaction
 from app.api.error_handlers import domain_error
-from app.config import Settings
-from app.db.session_context import set_session_context
-from app.domain.enums import UserRole
-from app.exceptions import AuthenticationError, AuthorizationError, ValidationDomainError
+from app.exceptions import AuthenticationError, ValidationDomainError
 from app.schemas.auth import (
     Credentials,
     OtpAccepted,
@@ -20,13 +16,11 @@ from app.schemas.auth import (
     UserSummary,
 )
 from app.security.otp_sender import OtpSender, configured_otp_sender
-from app.services.auth_service import authenticated_account, login_account, register_account
+from app.services.auth_service import login_account, register_account
 from app.services.otp_service import issue_registration_otp, verify_registration_otp
 from app.services.token_service import close_session, rotate_session
 
 router = APIRouter(prefix="/auth")
-bearer = HTTPBearer(scheme_name="bearerAuth", bearerFormat="JWT", auto_error=False)
-AppSettings = Annotated[Settings, Depends(get_settings)]
 
 
 def _session(user_id: int, role: str, verified: bool, access: str, refresh: str) -> Session:
@@ -120,15 +114,7 @@ async def logout(
         "x-rate-limit-group": "reads",
     },
 )
-async def me(
-    response: Response,
-    credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)],
-    connection: Transaction,
-    settings: AppSettings,
-) -> UserSummary:
-    if credentials is None:
-        raise AuthenticationError()
-    account = await authenticated_account(connection, credentials.credentials, settings)
+async def me(response: Response, account: CurrentUser) -> UserSummary:
     response.headers["Cache-Control"] = "no-store"
     return UserSummary.model_validate(
         {"id": str(account.id), "role": account.role, "phone_verified": account.phone_verified}
@@ -171,16 +157,10 @@ async def verify_otp(
     request_body: OtpVerification,
     request: Request,
     response: Response,
-    credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)],
     connection: Transaction,
     settings: AppSettings,
+    account: RegistrationProofUser,
 ) -> UserSummary | JSONResponse:
-    if credentials is None:
-        raise AuthenticationError()
-    account = await authenticated_account(connection, credentials.credentials, settings, lock=True)
-    if account.role not in {UserRole.REPORTER, UserRole.MERCHANT}:
-        raise AuthorizationError()
-    await set_session_context(connection, actor_id=account.id, request_id=request.state.request_id)
     proof = await verify_registration_otp(connection, account, request_body.code, settings)
     if isinstance(proof, str):
         return await domain_error(request, ValidationDomainError(code=proof))

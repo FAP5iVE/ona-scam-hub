@@ -1,16 +1,20 @@
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Awaitable, Callable
 from hmac import compare_digest
 from ipaddress import ip_address
 from typing import Annotated
 
 from fastapi import Depends, Request
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from psycopg import AsyncConnection
 from starlette.datastructures import Headers
 
 from app.config import Settings
 from app.db.database import Database
 from app.db.session_context import set_session_context
-from app.exceptions import UnavailableError
+from app.domain.enums import UserRole
+from app.exceptions import AuthenticationError, AuthorizationError, UnavailableError
+from app.repositories.users import Account
+from app.services.auth_service import authenticated_account
 
 
 def get_settings(request: Request) -> Settings:
@@ -54,3 +58,62 @@ def client_ip(request: Request, settings: Annotated[Settings, Depends(get_settin
             except ValueError:
                 return peer
     return peer
+
+
+_bearer = HTTPBearer(scheme_name="bearerAuth", bearerFormat="JWT", auto_error=False)
+BearerCredentials = Annotated[HTTPAuthorizationCredentials | None, Depends(_bearer)]
+AppSettings = Annotated[Settings, Depends(get_settings)]
+
+
+async def _current_account(
+    request: Request,
+    credentials: BearerCredentials,
+    connection: AsyncConnection,
+    settings: Settings,
+    *,
+    lock: bool,
+) -> Account:
+    if credentials is None:
+        raise AuthenticationError()
+    account = await authenticated_account(connection, credentials.credentials, settings, lock=lock)
+    await set_session_context(connection, actor_id=account.id, request_id=request.state.request_id)
+    return account
+
+
+async def get_current_user(
+    request: Request, credentials: BearerCredentials, connection: Transaction, settings: AppSettings
+) -> Account:
+    return await _current_account(request, credentials, connection, settings, lock=False)
+
+
+async def _get_current_user_for_update(
+    request: Request, credentials: BearerCredentials, connection: Transaction, settings: AppSettings
+) -> Account:
+    return await _current_account(request, credentials, connection, settings, lock=True)
+
+
+CurrentUser = Annotated[Account, Depends(get_current_user)]
+
+
+def require_role(*roles: UserRole, lock: bool = False) -> Callable[..., Awaitable[Account]]:
+    load = _get_current_user_for_update if lock else get_current_user
+
+    async def check_role(account: Annotated[Account, Depends(load)]) -> Account:
+        if account.role not in roles:
+            raise AuthorizationError()
+        return account
+
+    return check_role
+
+
+async def require_verified_phone(account: CurrentUser) -> Account:
+    if not account.phone_verified:
+        raise AuthorizationError(code="unverified_phone")
+    return account
+
+
+RegistrationProofUser = Annotated[
+    Account, Depends(require_role(UserRole.REPORTER, UserRole.MERCHANT, lock=True))
+]
+
+VerifiedPhoneUser = Annotated[Account, Depends(require_verified_phone)]
