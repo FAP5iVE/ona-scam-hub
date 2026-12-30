@@ -82,6 +82,15 @@ class GroundHistory(unittest.TestCase):
         card, = status.parse_cards("## Wave 0\n| ARC-08 | ARC-02, I-1 | Shared | Done |")
         self.assertEqual(status.classify(card, set(), set(), {"ARC-02", "I-1"}), ("blocked", "ARC-02"))
 
+    def test_g2_must_follow_all_wave_two_tasks(self):
+        self.record(*(f"Task: {name}" for name in sorted(status.GROUND)), "Gate: G0")
+        self.record(*(f"Task: {name}" for name in sorted(status.FOUNDATIONS)), "Gate: G1")
+        self.record(*(f"Task: {name}" for name in sorted(status.WAVE_TWO - {"ARC-11"})), "Gate: G2")
+        self.record("Task: ARC-11")
+        self.assertNotIn("G2", status.completed_on_main(self.root))
+        self.record("Gate: G2")
+        self.assertIn("G2", status.completed_on_main(self.root))
+
     def test_branch_claims_and_gate_control_the_ready_list(self):
         plan = self.root / "docs/plan/03-IMPLEMENTATION-PLAN.md"
         plan.parent.mkdir(parents=True)
