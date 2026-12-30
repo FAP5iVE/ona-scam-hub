@@ -288,3 +288,10 @@ export const accountReportsCopy = {
     superseded: "Closed",
   },
 } as const;
+
+export const healthCopy = {
+  title: "Service status",
+  ready: (version: number) =>
+    "The API and database are ready. Schema version " + version + ".",
+  unavailable: "The API or database is unavailable.",
+} as const;
