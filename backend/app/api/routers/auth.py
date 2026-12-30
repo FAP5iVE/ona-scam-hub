@@ -1,15 +1,27 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Request, Response
+from fastapi import APIRouter, BackgroundTasks, Depends, Request, Response
 from fastapi.responses import JSONResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from app.api.deps import Transaction, get_settings
 from app.api.error_handlers import domain_error
 from app.config import Settings
-from app.exceptions import AuthenticationError
-from app.schemas.auth import Credentials, RefreshRequest, Session, UserSummary
+from app.db.session_context import set_session_context
+from app.domain.enums import UserRole
+from app.exceptions import AuthenticationError, AuthorizationError, ValidationDomainError
+from app.schemas.auth import (
+    Credentials,
+    OtpAccepted,
+    OtpRequest,
+    OtpVerification,
+    RefreshRequest,
+    Session,
+    UserSummary,
+)
+from app.security.otp_sender import OtpSender, configured_otp_sender
 from app.services.auth_service import authenticated_account, login_account, register_account
+from app.services.otp_service import issue_registration_otp, verify_registration_otp
 from app.services.token_service import close_session, rotate_session
 
 router = APIRouter(prefix="/auth")
@@ -120,4 +132,59 @@ async def me(
     response.headers["Cache-Control"] = "no-store"
     return UserSummary.model_validate(
         {"id": str(account.id), "role": account.role, "phone_verified": account.phone_verified}
+    )
+
+
+def get_otp_sender(settings: AppSettings) -> OtpSender | None:
+    return configured_otp_sender(settings)
+
+
+@router.post(
+    "/otp/request",
+    status_code=202,
+    operation_id="requestOtp",
+    openapi_extra={"x-roles": ["public"], "x-rate-limit-group": "otp"},
+)
+async def request_otp(
+    request_body: OtpRequest,
+    response: Response,
+    background: BackgroundTasks,
+    connection: Transaction,
+    settings: AppSettings,
+    sender: Annotated[OtpSender | None, Depends(get_otp_sender)],
+) -> OtpAccepted:
+    response.headers["Cache-Control"] = "no-store"
+    if sender is not None:
+        delivery = await issue_registration_otp(connection, request_body.phone, settings)
+        if delivery is not None:
+            background.add_task(sender.send, delivery.phone, delivery.code)
+    return OtpAccepted()
+
+
+@router.post(
+    "/otp/verify",
+    operation_id="verifyOtp",
+    response_model=UserSummary,
+    openapi_extra={"x-roles": ["reporter", "merchant"], "x-rate-limit-group": "otp"},
+)
+async def verify_otp(
+    request_body: OtpVerification,
+    request: Request,
+    response: Response,
+    credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)],
+    connection: Transaction,
+    settings: AppSettings,
+) -> UserSummary | JSONResponse:
+    if credentials is None:
+        raise AuthenticationError()
+    account = await authenticated_account(connection, credentials.credentials, settings, lock=True)
+    if account.role not in {UserRole.REPORTER, UserRole.MERCHANT}:
+        raise AuthorizationError()
+    await set_session_context(connection, actor_id=account.id, request_id=request.state.request_id)
+    proof = await verify_registration_otp(connection, account, request_body.code, settings)
+    if isinstance(proof, str):
+        return await domain_error(request, ValidationDomainError(code=proof))
+    response.headers["Cache-Control"] = "no-store"
+    return UserSummary.model_validate(
+        {"id": str(proof.id), "role": proof.role, "phone_verified": proof.phone_verified}
     )

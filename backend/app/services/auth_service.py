@@ -38,7 +38,7 @@ async def login_account(
     matches = await to_thread(verify_password, password, encoded)
     if not matches or account is None or encoded is None:
         raise AuthenticationError(code="invalid_credentials")
-    current = await users.lock_for_login(account.id)
+    current = await users.lock_by_id(account.id)
     if current is None or not current.is_active or current.password_hash != encoded:
         raise AuthenticationError(code="invalid_credentials")
     if needs_rehash(encoded):
@@ -47,10 +47,11 @@ async def login_account(
 
 
 async def authenticated_account(
-    connection: AsyncConnection, value: str, settings: Settings
+    connection: AsyncConnection, value: str, settings: Settings, *, lock: bool = False
 ) -> Account:
     claims = read_token(value, "access", settings)
-    account = await UsersRepository(connection).by_id(claims.user_id)
+    users = UsersRepository(connection)
+    account = await (users.lock_by_id(claims.user_id) if lock else users.by_id(claims.user_id))
     if account is None or not account.is_active:
         raise AuthenticationError()
     return account
