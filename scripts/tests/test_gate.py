@@ -107,6 +107,25 @@ class GroundHistory(unittest.TestCase):
 
 
 class GateCommand(unittest.TestCase):
+    def test_frontend_gate_checks_unrounded_totals_and_each_credential_module(self):
+        with tempfile.TemporaryDirectory() as folder, contextlib.redirect_stdout(io.StringIO()):
+            frontend = Path(folder)
+            module = frontend / "src/lib/auth/exchange.ts"
+            module.parent.mkdir(parents=True)
+            module.touch()
+            report = frontend / "coverage-summary.json"
+
+            def metrics(statements, branches):
+                return {
+                    "statements": {"total": 1000, "covered": statements},
+                    "branches": {"total": 1000, "covered": branches},
+                }
+
+            report.write_text(json.dumps({"total": metrics(800, 700), str(module): metrics(900, 850)}))
+            self.assertTrue(gate.frontend_coverage(report, frontend))
+            report.write_text(json.dumps({"total": metrics(800, 700), str(module): metrics(900, 849)}))
+            self.assertFalse(gate.frontend_coverage(report, frontend))
+
     def test_failed_checks_cannot_be_overridden_by_owner_confirmation(self):
         args = ["0", "--scratch-db", "ona_test", "--confirm-owner-checks"]
         with (
