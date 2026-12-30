@@ -26,3 +26,7 @@ For FP-06, check the authenticated proxy header interface in BP-04 before combin
 - BP-06 starts the pool in the background. Liveness reports an unavailable database with HTTP 200, and readiness returns HTTP 503 until the database and migration ledger are usable.
 
 Use the [review checklist](04-WORK-STRUCTURE.md#7-reviewer-checklist-every-change) after rebasing. Record task completion only after the card's checks pass on the integrated candidate.
+
+## G2 owner review
+
+On 30 Dec 2026 the owner confirmed review and acceptance of the [synthetic seed scenarios](../../db/seed/README.md), the [schema ERD](../erd/erd-v1.md), and the [D7 review model](../decisions.md). The owner reviewed the Wave 2 implementation published through `b117bc4`. Automated coverage verification is recorded separately from this acceptance.
