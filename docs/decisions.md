@@ -81,3 +81,17 @@ Why:
 Consequences:
 Revisit when:
 ```
+
+## 6. Stored identifier status (DB-13)
+
+Store the status, active cycle, independent reporter count and hold for indexed reads. Recompute under the identifier row lock after relevant writes. Refresh an expired hold before using the stored projection as current. Account or policy changes can also leave a stored projection stale. Use the read-only derivation to locate drift without returning identifiers' private fields:
+
+```sql
+SELECT identifier.id
+FROM public.identifiers AS identifier
+CROSS JOIN LATERAL public.derive_identifier_status(identifier.id, statement_timestamp()) AS derived
+WHERE (identifier.status, identifier.cycle, identifier.report_count, identifier.anomaly_hold)
+    IS DISTINCT FROM (derived.status, derived.cycle, derived.report_count, derived.anomaly_hold);
+```
+
+BC-12 locks the identifier, marks the accepted appeal, supersedes the closed cycle's counting reports, clears the lock and sets `DELISTED` and its transition time in the same transaction. BC-07 locks the identifier and files the first admissible post-delisting report in `cycle + 1`. The recompute adopts that cycle once the report exists. Reports from the closed cycle stay superseded. BC-07 also enforces verified ownership exclusion and the UTC daily filing cap before inserting, under its service transaction locks. The status function counts only eligible existing reports. DB-15 and BC-06 exercise the public projection and omit metadata below HIGH_RISK.
