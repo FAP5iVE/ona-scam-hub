@@ -11,7 +11,7 @@ from psycopg.conninfo import conninfo_to_dict
 from pydantic import SecretStr
 
 _ROOT = Path(__file__).resolve().parents[2]
-# Limit TRUNCATE to the writable tables in spec 04 §3 as their migrations land.
+# Keep audit history until the scratch database is rebuilt for the next test session.
 MUTABLE_TABLES = (
     "users",
     "identifiers",
@@ -26,7 +26,6 @@ MUTABLE_TABLES = (
     "reviews",
     "review_tags",
     "review_replies",
-    "audit_log",
     "evidence_files",
     "rate_limit_counters",
 )
@@ -89,6 +88,5 @@ async def reset_rows(connection: AsyncConnection) -> None:
     )
     names = [sql.Identifier("public", name) for (name,) in await tables.fetchall()]
     if names:
-        await connection.execute(
-            sql.SQL("TRUNCATE {} RESTART IDENTITY").format(sql.SQL(", ").join(names))
-        )
+        # Reused business IDs would make older audit rows appear to describe fresh fixtures.
+        await connection.execute(sql.SQL("TRUNCATE {}").format(sql.SQL(", ").join(names)))

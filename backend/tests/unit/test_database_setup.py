@@ -45,6 +45,13 @@ def test_ambiguous_target_is_refused_before_rebuild(changes: dict[str, str]) -> 
         scratch_url(_CHECK_ENV | changes)
 
 
-def test_reset_preserves_all_reference_tables() -> None:
-    reference = {"schema_migrations", "app_settings", "tags", "brands", "phone_prefixes"}
-    assert reference.isdisjoint(MUTABLE_TABLES)
+def test_reset_preserves_audit_history_and_reference_tables() -> None:
+    preserved = {
+        "audit_log",
+        "schema_migrations",
+        "app_settings",
+        "tags",
+        "brands",
+        "phone_prefixes",
+    }
+    assert preserved.isdisjoint(MUTABLE_TABLES)
