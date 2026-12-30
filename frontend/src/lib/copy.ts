@@ -235,3 +235,56 @@ export const feedCopy = {
   empty: "There are no recent flags. Check again later.",
   restart: "Start from the first page",
 } as const;
+
+export const reportCopy = {
+  identifierType: "Identifier type",
+  identifier: "Identifier",
+  tags: "Report tags",
+  channel: "How they contacted you",
+  chooseChannel: "Choose a channel",
+  channels: {
+    mobile_money: "Mobile money",
+    call: "Phone call",
+    sms: "SMS",
+    social: "Social media",
+    website: "Website",
+    other: "Other",
+  },
+  brand: "Brand (optional)",
+  noBrand: "No brand",
+  description: "Description (optional)",
+  descriptionHint: "Leave out names, receipts and account credentials.",
+  count: (length: number) => length + " of 1,000 characters",
+  tooLong: "Use 1,000 characters or fewer.",
+  invalidIdentifier: "Enter a valid identifier.",
+  invalidTags: "Choose at least one report tag.",
+  invalidChannel: "Choose a contact channel.",
+  invalidBrand: "Choose an available brand.",
+  loadFailed: "Could not load report tags and brands.",
+  loading: "Loading report tags and brands.",
+  submit: "Send report",
+  sendAnother: "Send another report",
+  errors: {
+    self_report:
+      "To challenge a report about your own identifier, go to Appeals.",
+    daily_limit: "You have reached the daily limit. Try again tomorrow.",
+    duplicate_report: "You already have an active report for this identifier.",
+    unverified_phone: "Verify your phone before sending a report.",
+  },
+} as const;
+
+export const accountReportsCopy = {
+  loading: "Loading your reports.",
+  empty: "You have not sent any reports.",
+  retract: "Retract",
+  confirm: "Retract this report?",
+  cancel: "Keep report",
+  failed: "Could not retract this report. Try again.",
+  states: {
+    open: "Under review",
+    accepted: "Accepted",
+    rejected: "Rejected",
+    retracted: "Retracted",
+    superseded: "Closed",
+  },
+} as const;
