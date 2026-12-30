@@ -41,3 +41,15 @@ it("uses base keys with no identifier or cursor and only known audit filters", (
     "synthetic-shop",
   ]);
 });
+
+it("keeps private filters out of cache keys and distinguishes the public mine slug", () => {
+  const withActor = { action: "update" as const, actor_id: "42" };
+  const withCursor = { limit: 10, cursor: "fixture-cursor" };
+  expect(() => queryKeys.adminAudit(withActor as never)).toThrow();
+  expect(() =>
+    queryKeys.adminAudit({ action: "free-text" as "update" }),
+  ).toThrow();
+  expect(() => queryKeys.feed(withCursor)).toThrow();
+  expect(() => queryKeys.reviews("fixture@example.test")).toThrow();
+  expect(queryKeys.merchant("mine")).not.toEqual(queryKeys.merchantsMine);
+});

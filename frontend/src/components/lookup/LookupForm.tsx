@@ -17,12 +17,14 @@ const keyboard = {
 
 type Props = {
   onCheck: (identifier: IdentifierInput) => void;
+  onEdit?: () => void;
   pending?: boolean;
   blocked?: boolean;
 };
 
 export function LookupForm({
   onCheck,
+  onEdit,
   pending = false,
   blocked = false,
 }: Props) {
@@ -68,6 +70,7 @@ export function LookupForm({
             onChange={(event) => {
               setType(IdentifierType.parse(event.target.value));
               setValidation("idle");
+              onEdit?.();
             }}
           >
             {IdentifierType.options.map((kind) => (
@@ -94,6 +97,7 @@ export function LookupForm({
             spellCheck={false}
             onChange={(event) => {
               setValue(event.target.value);
+              onEdit?.();
               if (validation === "submit") setValidation("blur");
             }}
             onBlur={() => {
