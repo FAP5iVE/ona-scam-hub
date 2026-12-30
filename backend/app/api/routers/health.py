@@ -1,30 +1,18 @@
 import asyncio
 import logging
-from typing import Any
 
 from fastapi import APIRouter, Request
 
 from app.api.deps import get_db
+from app.api.response_docs import responses_for
 from app.exceptions import UnavailableError
-from app.schemas.errors import ErrorEnvelope
 from app.schemas.health import Health, Readiness
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
 
 _PROBE_TIMEOUT_SECONDS = 2
-_CORRELATION_HEADER = {
-    "X-Request-ID": {"required": True, "schema": {"type": "string", "minLength": 1}}
-}
-_ERROR_HEADERS = {
-    **_CORRELATION_HEADER,
-    "Cache-Control": {"required": True, "schema": {"type": "string", "const": "no-store"}},
-}
-_RESPONSES: dict[int | str, dict[str, Any]] = {
-    200: {"headers": _CORRELATION_HEADER},
-    500: {"model": ErrorEnvelope, "headers": _ERROR_HEADERS},
-    503: {"model": ErrorEnvelope, "headers": _ERROR_HEADERS},
-}
+_RESPONSES = responses_for(200)
 _PUBLIC_HEALTH = {
     "x-roles": ["public"],
     "x-rate-limit-group": "none",

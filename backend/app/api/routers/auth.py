@@ -5,6 +5,7 @@ from fastapi.responses import JSONResponse
 
 from app.api.deps import AppSettings, CurrentUser, RegistrationProofUser, Transaction
 from app.api.error_handlers import domain_error
+from app.api.response_docs import responses_for
 from app.exceptions import AuthenticationError, ValidationDomainError
 from app.schemas.auth import (
     Credentials,
@@ -37,6 +38,7 @@ def _session(user_id: int, role: str, verified: bool, access: str, refresh: str)
     "/register",
     status_code=201,
     operation_id="register",
+    responses=responses_for(201, 409, 422, 429, no_store=True),
     openapi_extra={"x-roles": ["public"], "x-rate-limit-group": "register"},
 )
 async def register(
@@ -54,6 +56,7 @@ async def register(
 @router.post(
     "/login",
     operation_id="login",
+    responses=responses_for(200, 401, 422, 429, no_store=True),
     openapi_extra={"x-roles": ["public"], "x-rate-limit-group": "login"},
 )
 async def login(
@@ -71,6 +74,7 @@ async def login(
 @router.post(
     "/refresh",
     operation_id="refresh",
+    responses=responses_for(200, 401, 422, 429, no_store=True),
     response_model=Session,
     openapi_extra={"x-roles": ["public"], "x-rate-limit-group": "auth"},
 )
@@ -97,6 +101,7 @@ async def refresh(
     "/logout",
     status_code=204,
     operation_id="logout",
+    responses=responses_for(204, 422, 429, no_store=True),
     openapi_extra={"x-roles": ["public"], "x-rate-limit-group": "auth"},
 )
 async def logout(
@@ -109,6 +114,7 @@ async def logout(
 @router.get(
     "/me",
     operation_id="me",
+    responses=responses_for(200, 401, 403, 429, no_store=True),
     openapi_extra={
         "x-roles": ["reporter", "merchant", "moderator", "admin"],
         "x-rate-limit-group": "reads",
@@ -129,6 +135,7 @@ def get_otp_sender(settings: AppSettings) -> OtpSender | None:
     "/otp/request",
     status_code=202,
     operation_id="requestOtp",
+    responses=responses_for(202, 422, 429, no_store=True),
     openapi_extra={"x-roles": ["public"], "x-rate-limit-group": "otp"},
 )
 async def request_otp(
@@ -150,6 +157,7 @@ async def request_otp(
 @router.post(
     "/otp/verify",
     operation_id="verifyOtp",
+    responses=responses_for(200, 401, 403, 422, 429, no_store=True),
     response_model=UserSummary,
     openapi_extra={"x-roles": ["reporter", "merchant"], "x-rate-limit-group": "otp"},
 )
