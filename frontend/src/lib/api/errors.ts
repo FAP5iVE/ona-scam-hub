@@ -32,17 +32,12 @@ export class ApiError extends Error {
     if (!parsed.success || errorStatus[parsed.data.error.code] !== status) {
       return new Error("Unexpected API response");
     }
-    let delay: number | undefined;
-    if (status === 429) {
-      if (
-        !retryAfter ||
-        !/^[0-9]+$/.test(retryAfter) ||
-        !Number.isSafeInteger(Number(retryAfter))
-      ) {
-        return new Error("Unexpected API response");
-      }
-      delay = Number(retryAfter);
-    }
+    const seconds =
+      retryAfter && /^[0-9]+$/.test(retryAfter)
+        ? Number(retryAfter)
+        : undefined;
+    const delay =
+      status === 429 && Number.isSafeInteger(seconds) ? seconds : undefined;
     return new ApiError(status, parsed.data.error, delay);
   }
 }

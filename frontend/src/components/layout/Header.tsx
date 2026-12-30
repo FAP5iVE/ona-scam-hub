@@ -4,14 +4,30 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useRef, useState } from "react";
 import { Icon } from "@/components/icons/Icon";
-import { copy } from "@/lib/copy";
+import { copy, pages } from "@/lib/copy";
 
 const links = [
   { href: "/", label: copy.home },
-  { href: "/#advice", label: copy.advice },
+  { href: "/feed", label: pages.feed.title },
+  { href: "/how-it-works", label: copy.howItWorks },
 ];
 
-export function Nav() {
+const roleLinks = {
+  visitor: [{ href: "/login", label: pages.login.title }],
+  reporter: [
+    { href: "/account", label: pages.account.title },
+    { href: "/report", label: pages.report.title },
+  ],
+  merchant: [
+    { href: "/merchant/dashboard", label: pages.merchantDashboard.title },
+  ],
+  moderator: [{ href: "/mod", label: pages.moderation.title }],
+  admin: [{ href: "/admin", label: pages.admin.title }],
+};
+
+type NavRole = keyof typeof roleLinks;
+
+export function Nav({ role = "visitor" }: { role?: NavRole }) {
   const [open, setOpen] = useState(false);
   const toggle = useRef<HTMLButtonElement>(null);
   return (
@@ -42,11 +58,11 @@ export function Nav() {
         id="links"
         className={
           open
-            ? "flex flex-col sm:flex-row sm:gap-4"
-            : "hidden sm:flex sm:gap-4"
+            ? "flex flex-col sm:flex-row sm:flex-wrap sm:justify-end sm:gap-x-4"
+            : "hidden sm:flex sm:flex-wrap sm:justify-end sm:gap-x-4"
         }
       >
-        {links.map(({ href, label }) => (
+        {[...links, ...roleLinks[role]].map(({ href, label }) => (
           <li key={href}>
             <Link prefetch={false} href={href} onClick={() => setOpen(false)}>
               {label}

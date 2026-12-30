@@ -30,4 +30,4 @@ Use TypeScript 6.0 with the pinned Next.js ESLint configuration, which requires 
 
 Next.js 16 uses `src/proxy.ts`. Tailwind 4 reads the theme from `src/app/globals.css`.
 
-Run `npm run typecheck`, `npm run lint`, `npm run format`, `npm test` and `npm run build`. Install Chromium with `npm exec --offline -- playwright install chromium` before the first `npm run e2e`. Playwright starts the production build on loopback port 3421.
+Run `npm run typecheck`, `npm run lint`, `npm run format`, `npm test` and `npm run build`. Install Chromium with `npm exec --offline -- playwright install chromium` before the first `npm run e2e`. Playwright starts the production build on loopback port 3446 and the fixture API on 53446. To exercise origin changes, build with `NEXT_PUBLIC_SITE_URL=http://127.0.0.1:3421` before running the suite.

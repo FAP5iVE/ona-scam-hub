@@ -218,9 +218,14 @@ it("preserves only validation hints and whole seconds", () => {
     retryAfterSeconds: 0,
   });
   for (const delay of [null, "", "1.5", "-1", "60s", "9007199254740992"]) {
-    expect(ApiError.fromResponse(429, limited, delay)).not.toBeInstanceOf(
-      ApiError,
-    );
+    const failure = ApiError.fromResponse(429, limited, delay);
+    expect(failure).toBeInstanceOf(ApiError);
+    expect(failure).toMatchObject({
+      code: "daily_limit",
+      status: 429,
+      requestId: validation.request_id,
+      retryAfterSeconds: undefined,
+    });
   }
 });
 

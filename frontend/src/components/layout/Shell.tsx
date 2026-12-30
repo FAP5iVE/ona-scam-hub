@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { copy } from "@/lib/copy";
+import { copy, pages } from "@/lib/copy";
 
 export function SkipLink() {
   return (
@@ -15,8 +15,10 @@ export function SkipLink() {
 export function Footer() {
   return (
     <footer className="border-t border-rule py-4 text-caption text-muted">
-      <div className="flex gap-4 text-secondary">
+      <div className="flex flex-wrap gap-x-4 text-secondary">
         <Link href="/">{copy.home}</Link>
+        <Link href="/privacy">{pages.privacy.title}</Link>
+        <Link href="/terms">{pages.terms.title}</Link>
         <a href="#top">{copy.top}</a>
       </div>
       <p>{copy.testing}</p>

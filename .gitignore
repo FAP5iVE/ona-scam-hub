@@ -3,6 +3,7 @@
 .env.*
 !.env.example
 .env.remote
+env.zip
 
 # Dependencies and virtual environments
 node_modules/

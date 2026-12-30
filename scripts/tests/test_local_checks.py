@@ -155,6 +155,25 @@ class CheckStatusTest(unittest.TestCase):
             with contextlib.redirect_stdout(io.StringIO()):
                 self.assertEqual(local_checks.secret_scan(root, dict(os.environ)), 1)
 
+    def test_secret_scan_rejects_force_added_credential_files_by_name(self):
+        with tempfile.TemporaryDirectory() as scratch:
+            root = Path(scratch)
+            subprocess.run(["git", "init", "-q"], cwd=root, check=True)
+            (root / ".gitignore").write_text(
+                (local_checks.ROOT / ".gitignore").read_text(encoding="utf-8"), encoding="utf-8"
+            )
+            (root / ".env.example").write_text("JWT_SECRET=\n", encoding="utf-8")
+            (root / ".env.local").write_bytes(b"synthetic")
+            (root / "env.zip").write_bytes(b"synthetic")
+            stream = io.StringIO()
+            with contextlib.redirect_stdout(stream):
+                self.assertEqual(local_checks.secret_scan(root, dict(os.environ)), 0)
+                subprocess.run(["git", "add", "-f", ".env.local", "env.zip"], cwd=root, check=True)
+                self.assertEqual(local_checks.secret_scan(root, dict(os.environ)), 1)
+            self.assertIn("credential file must stay out of Git: .env.local", stream.getvalue())
+            self.assertIn("credential file must stay out of Git: env.zip", stream.getvalue())
+            self.assertNotIn("synthetic", stream.getvalue())
+
     def test_secret_scan_checks_newly_staged_archive_but_not_ordinary_archive_files(self):
         with tempfile.TemporaryDirectory() as scratch:
             root = Path(scratch)
