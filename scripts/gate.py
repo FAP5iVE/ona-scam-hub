@@ -176,6 +176,10 @@ def frontend_coverage(report: Path, frontend: Path) -> bool:
 
 
 def schema_gate(scratch: str) -> bool:
+    for evidence in ("docs/perf/db-evidence.md", "docs/ui/calibration.md"):
+        if not (ROOT / evidence).is_file():
+            sys.stderr.write(f"BLOCKED: G2 evidence is missing: {evidence}.\n")
+            return False
     env = scratch_environment(dict(os.environ), scratch)
     if env is None:
         sys.stderr.write("BLOCKED: set TEST_DATABASE_URL to the named disposable local database.\n")
@@ -231,7 +235,7 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if options.wave == 1:
         if options.confirm_owner_checks:
-            parser.error("--confirm-owner-checks applies only to Wave 0")
+            parser.error("--confirm-owner-checks applies only to Waves 0 and 2")
         if not foundations(options.scratch_db):
             return 1
         sys.stdout.write("G1 automated checks passed. Review coverage before recording Gate: G1.\n")
