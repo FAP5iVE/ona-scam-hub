@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { copy, demoNotice } from "@/lib/copy";
 import { Header } from "@/components/layout/Header";
 import { Footer, SkipLink } from "@/components/layout/Shell";
+import { QueryProvider } from "@/lib/query/provider";
 import "./globals.css";
 
 export const metadata: Metadata = { title: copy.name };
@@ -15,7 +16,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <SkipLink />
         <Header notice={demoNotice(process.env["APP_ENV"])} />
         <main id="main" tabIndex={-1} className="py-6">
-          {children}
+          <QueryProvider>{children}</QueryProvider>
         </main>
         <Footer />
       </body>
