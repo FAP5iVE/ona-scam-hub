@@ -1,6 +1,10 @@
 import asyncio
 import logging
+import os
+import subprocess
+import sys
 from collections.abc import AsyncIterator, Iterator
+from pathlib import Path
 from secrets import token_hex
 
 import pytest
@@ -64,3 +68,24 @@ async def database(database_settings: Settings) -> AsyncIterator[Database]:
         yield pool
     finally:
         await pool.close()
+
+
+@pytest.fixture
+async def seeded_database(
+    database: Database, database_settings: Settings
+) -> AsyncIterator[Database]:
+    subprocess.run(
+        [sys.executable, "scripts/dbtool.py", "seed"],
+        cwd=Path(__file__).resolve().parents[2],
+        env={
+            **os.environ,
+            "DATABASE_URL": database_settings.DATABASE_URL.get_secret_value(),
+            "IDENTIFIER_HMAC_KEY": database_settings.IDENTIFIER_HMAC_KEY.get_secret_value(),
+        },
+        check=True,
+    )
+    try:
+        yield database
+    finally:
+        async with database.transaction() as connection:
+            await reset_rows(connection)
