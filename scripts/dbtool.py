@@ -250,6 +250,22 @@ def apply_migration(psql: Psql, migration: Migration) -> None:
     sys.stdout.write(f"Migration applied: {migration.filename}\n")
 
 
+def apply_seed(psql: Psql, path: Path, values: Mapping[str, str]) -> None:
+    if not path.is_file():
+        raise DbtoolError(f"Seed file {path.name} does not exist.")
+    key = values.get("IDENTIFIER_HMAC_KEY")
+    if not key:
+        raise DbtoolError("Set IDENTIFIER_HMAC_KEY for the seed.")
+    psql.run(
+        psql.database,
+        ["-f", "-", "-f", str(path)],
+        f"Seed {path.name}",
+        stdin="\\getenv identifier_hmac_key IDENTIFIER_HMAC_KEY\n",
+        extra_env={"IDENTIFIER_HMAC_KEY": key},
+    )
+    sys.stdout.write(f"Seed applied: {path.name}\n")
+
+
 def run_command(
     args: argparse.Namespace, root: Path, environment: Mapping[str, str]
 ) -> None:
@@ -263,6 +279,9 @@ def run_command(
 
     migrations = load_migrations(root) if args.command in {"apply", "rebuild", "status"} else []
     selected = None
+    if args.command == "rebuild" and args.seed:
+        if not (root / "db/seed/dev_seed.sql").is_file() or not values.get("IDENTIFIER_HMAC_KEY"):
+            raise DbtoolError("Rebuild with --seed requires dev_seed.sql and IDENTIFIER_HMAC_KEY.")
     if args.command == "apply":
         allowed = (root / "db/migrations").resolve()
         if args.file.parent != Path(".") and args.file.resolve().parent != allowed:
@@ -290,6 +309,8 @@ def run_command(
             for migration in migrations:
                 apply_migration(psql, migration)
             sys.stdout.write(f"Database rebuilt through migration {len(migrations):03d}.\n")
+            if args.seed:
+                apply_seed(psql, root / "db/seed/dev_seed.sql", values)
         else:
             sys.stdout.write("Database dropped.\n")
     elif selected is not None:
@@ -304,19 +325,7 @@ def run_command(
         seed_name = "demo_seed.sql" if args.remote else "dev_seed.sql"
         seed_dir = root / "db" / "seed"
         seed = seed_dir / ("bulk_1m.sql" if args.bulk else seed_name)
-        if not seed.is_file():
-            raise DbtoolError(f"Seed file {seed.name} does not exist.")
-        key = values.get("IDENTIFIER_HMAC_KEY")
-        if not key:
-            raise DbtoolError("Set IDENTIFIER_HMAC_KEY for the seed.")
-        psql.run(
-            psql.database,
-            ["-f", "-", "-f", str(seed)],
-            f"Seed {seed.name}",
-            stdin="\\getenv identifier_hmac_key IDENTIFIER_HMAC_KEY\n",
-            extra_env={"IDENTIFIER_HMAC_KEY": key},
-        )
-        sys.stdout.write(f"Seed applied: {seed.name}\n")
+        apply_seed(psql, seed, values)
     elif args.command == "test":
         fail_count = 0
         for test in sorted((root / "db" / "tests").glob("*.sql")):
@@ -345,6 +354,8 @@ def main(argv: list[str] | None = None) -> int:
             command.add_argument("file", type=Path)
         if name == "seed":
             command.add_argument("--bulk", action="store_true")
+        if name == "rebuild":
+            command.add_argument("--seed", action="store_true", help="apply the synthetic development seed")
     args = parser.parse_args(argv)
     try:
         run_command(args, ROOT, os.environ)
