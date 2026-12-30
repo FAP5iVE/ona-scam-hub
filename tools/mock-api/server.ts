@@ -11,7 +11,10 @@ const contract: {
 type Fixture = {
   status: number;
   headers: Record<string, string>;
-  body?: { error?: { request_id: string } };
+  body?: {
+    error?: { request_id: string };
+    items?: { kind?: string }[];
+  };
 };
 
 // The URL and case selector only index loaded fixtures. Neither is a file path.
@@ -48,7 +51,7 @@ function mockToken(seconds: number) {
 export function createMockApi() {
   return createServer((request, response) => {
     request.resume();
-    const path = request.url?.split("?", 1)[0] ?? "";
+    const [path = "", query] = (request.url ?? "").split("?", 2);
     const route = routes.find(
       (entry) => entry.method === request.method && entry.path.test(path),
     );
@@ -65,9 +68,13 @@ export function createMockApi() {
         ? supplied
         : headers["X-Request-ID"]!;
     response.writeHead(status, { ...headers, "X-Request-ID": id });
-    const payload = body?.error
-      ? { error: { ...body.error, request_id: id } }
-      : body;
+    const kind = new URLSearchParams(query).get("kind");
+    let payload = body;
+    if (body?.error) {
+      payload = { error: { ...body.error, request_id: id } };
+    } else if (route?.operationId === "listTags" && kind && body?.items) {
+      payload = { ...body, items: body.items.filter((tag) => tag.kind === kind) };
+    }
     const session =
       status < 300 &&
       route &&
