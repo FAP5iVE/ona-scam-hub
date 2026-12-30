@@ -42,3 +42,36 @@ for (const width of [360, 1024]) {
     ).toBeVisible();
   });
 }
+
+test("guards protected pages, restores the account path after login and clears the session on logout", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1024, height: 800 });
+  await page.goto("/account");
+  await expect(page).toHaveURL(/\/login\?returnTo=%2Faccount$/);
+  await page.getByLabel(authCopy.phone).fill("+265000000019");
+  await page.getByLabel(authCopy.password).fill("synthetic password");
+  await page.getByRole("button", { name: "Log in" }).click();
+  await expect(page).toHaveURL(/\/account$/);
+  await expect(
+    page.getByRole("button", { name: authCopy.logout }),
+  ).toBeVisible();
+
+  await page.goto("/mod");
+  await expect(page).toHaveURL(/\/$/);
+  const keys = await page.evaluate(() => [
+    document.cookie,
+    JSON.stringify(localStorage),
+    JSON.stringify(sessionStorage),
+  ]);
+  expect(keys.join(" ")).not.toMatch(/ona_[ar]t|access_token|refresh_token/);
+  await page.getByRole("button", { name: authCopy.logout }).click();
+  await expect(page.getByRole("button", { name: authCopy.logout })).toHaveCount(
+    0,
+  );
+  expect(
+    (await page.context().cookies()).filter(({ name }) =>
+      /^ona_[ar]t$/.test(name),
+    ),
+  ).toEqual([]);
+});

@@ -6,22 +6,7 @@ import { Session, SignIn } from "@/lib/schemas/auth";
 import { ErrorEnvelope, errorStatus } from "@/lib/schemas/common";
 import { authCopy, copy } from "@/lib/copy";
 
-function remaining(token: string) {
-  const parts = token.split(".");
-  if (parts.length !== 3 || !parts[1]) throw new Error("Invalid session");
-  const payload: unknown = JSON.parse(
-    Buffer.from(parts[1], "base64url").toString("utf8"),
-  );
-  if (
-    typeof payload !== "object" ||
-    payload === null ||
-    !("exp" in payload) ||
-    typeof payload.exp !== "number" ||
-    !Number.isSafeInteger(payload.exp)
-  )
-    throw new Error("Invalid session expiry");
-  return payload.exp - Math.ceil(Date.now() / 1000);
-}
+import { remaining } from "@/lib/auth/session";
 
 export function sessionRoute(operation: "login" | "register" | "logout") {
   return async (request: NextRequest) => {

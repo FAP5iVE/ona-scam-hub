@@ -210,6 +210,7 @@ export const pages = {
 } as const;
 
 export const authCopy = {
+  logout: "Log out",
   phone: "Phone number",
   password: "Password",
   code: "Verification code",

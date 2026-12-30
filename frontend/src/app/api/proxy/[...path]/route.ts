@@ -1,4 +1,6 @@
-import type { NextRequest } from "next/server";
+import { type NextRequest, NextResponse } from "next/server";
+import { clearSessionCookies, setSessionCookies } from "@/lib/auth/cookies";
+import { authRejected, refreshSession } from "@/lib/auth/session";
 import { approvedRoute } from "@/lib/api/routes";
 import { fetchApi, requestId } from "@/lib/api/server";
 import { errorStatus } from "@/lib/schemas/common";
@@ -12,9 +14,14 @@ async function proxy(request: NextRequest) {
     "Cache-Control": "no-store",
   });
   function refuse(
-    code: "forbidden" | "not_found" | "validation_error" | "unavailable",
+    code:
+      | "forbidden"
+      | "not_found"
+      | "validation_error"
+      | "unavailable"
+      | "auth_invalid",
   ) {
-    return Response.json(
+    return NextResponse.json(
       {
         error: {
           code,
@@ -50,22 +57,81 @@ async function proxy(request: NextRequest) {
     }
   }
 
+  const protectedOperation =
+    method === "GET"
+      ? !(
+          /^\/(health|ready|tags|brands|feed\/recent-flags)$/.test(path) ||
+          /^\/merchants\/(?!me(?:\/|$))[a-z0-9-]+(?:\/reviews)?$/.test(path)
+        )
+      : path !== "/lookup" && path !== "/auth/otp/request";
+  const accessToken = request.cookies.get("ona_at")?.value;
+  const refreshToken = protectedOperation
+    ? request.cookies.get("ona_rt")?.value
+    : undefined;
+  const replay = body && refreshToken ? request.clone().body : null;
+  const context = {
+    method,
+    requestId: id,
+    incoming: request.headers,
+    signal: request.signal,
+  };
+  let rotated: Awaited<ReturnType<typeof refreshSession>> | undefined;
+  let clear = false;
+  function failSession(response: NextResponse) {
+    clearSessionCookies(response.cookies);
+    response.headers.set("X-Ona-Session", "ended");
+    return response;
+  }
+
   try {
-    const response = await fetchApi(path + nextUrl.search, {
-      method,
-      requestId: id,
-      accessToken: request.cookies.get("ona_at")?.value,
-      incoming: request.headers,
-      body,
-      signal: request.signal,
+    let response = await fetchApi(path + nextUrl.search, {
+      ...context,
+      accessToken,
+      body: body ? request.body : null,
     });
+    if (protectedOperation && (await authRejected(response))) {
+      if (refreshToken) {
+        void response.body?.cancel().catch(() => undefined);
+        clear = true;
+        rotated = await refreshSession(refreshToken, context);
+        clear = false;
+        response = await fetchApi(path + nextUrl.search, {
+          ...context,
+          accessToken: rotated.access_token,
+          body: replay,
+        });
+        if (await authRejected(response)) clear = true;
+      } else if (accessToken) {
+        clear = true;
+      }
+    }
+    if (clear) {
+      void response.body?.cancel().catch(() => undefined);
+      return failSession(refuse("auth_invalid"));
+    }
     for (const name of ["X-Request-ID", "Content-Type", "Retry-After"]) {
       const value = response.headers.get(name);
       if (value) headers.set(name, value);
     }
-    return new Response(response.body, { status: response.status, headers });
+    const forwarded = new NextResponse(response.body, {
+      status: response.status,
+      headers,
+    });
+    if (rotated) setSessionCookies(forwarded.cookies, rotated);
+    return forwarded;
   } catch {
-    return refuse("unavailable");
+    if (clear) return failSession(refuse("auth_invalid"));
+    const unavailable = refuse("unavailable");
+    if (rotated) {
+      try {
+        setSessionCookies(unavailable.cookies, rotated);
+      } catch {
+        return failSession(refuse("auth_invalid"));
+      }
+    }
+    return unavailable;
+  } finally {
+    if (replay && !replay.locked) void replay.cancel().catch(() => undefined);
   }
 }
 

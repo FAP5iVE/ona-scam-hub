@@ -7,6 +7,12 @@ import RootLayout from "@/app/layout";
 import { QueryProvider } from "@/lib/query/provider";
 import publicCopy from "../../shared/public-copy.json";
 
+vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({}),
+  usePathname: () => "/",
+}));
+
 afterEach(() => {
   vi.unstubAllEnvs();
 });
@@ -21,12 +27,8 @@ it("shows the pinned caution without a lookup status", () => {
   expect(screen.queryByRole("status")).toBeNull();
 });
 
-it.each(["demo", "test"])("applies the notice policy in %s", (mode) => {
+it.each(["demo", "test"])("applies the notice policy in %s", async (mode) => {
   vi.stubEnv("APP_ENV", mode);
-  const page = renderToStaticMarkup(
-    <RootLayout>
-      <Home />
-    </RootLayout>,
-  );
+  const page = renderToStaticMarkup(await RootLayout({ children: <Home /> }));
   expect(page.includes(publicCopy.demo_notice)).toBe(mode === "demo");
 });

@@ -20,7 +20,7 @@ type Upstream = {
   signal?: AbortSignal;
 };
 
-type SessionOperation = "login" | "register" | "logout";
+type SessionOperation = "login" | "register" | "logout" | "refresh";
 
 export function fetchSession(operation: SessionOperation, options: Upstream) {
   return fetchUpstream(

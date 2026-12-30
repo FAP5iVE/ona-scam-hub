@@ -6,7 +6,9 @@ import { AccountForm } from "@/components/auth/AccountForm";
 import { VerifyPhoneForm } from "@/components/auth/VerifyPhoneForm";
 import { authCopy } from "@/lib/copy";
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: vi.fn() }) }));
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ replace: vi.fn(), refresh: vi.fn() }),
+}));
 
 afterEach(() => {
   cleanup();

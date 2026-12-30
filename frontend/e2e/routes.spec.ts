@@ -8,14 +8,6 @@ const routes = [
   ["/login", pages.login.title],
   ["/register", pages.register.title],
   ["/verify-phone", pages.verifyPhone.title],
-  ["/account", pages.account.title],
-  ["/report", pages.report.title],
-  ["/merchant/onboard", pages.merchantOnboard.title],
-  ["/merchant/dashboard", pages.merchantDashboard.title],
-  ["/merchant/verification", pages.merchantVerification.title],
-  ["/mod", pages.moderation.title],
-  ["/admin", pages.admin.title],
-  ["/admin/audit", pages.audit.title],
 ] as const;
 
 test("foundation routes have a distinct heading", async ({ page }) => {

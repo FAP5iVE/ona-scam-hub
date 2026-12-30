@@ -1,10 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useRef, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
+import { sessionEndedEvent } from "@/lib/api/client";
+import { getQueryClient } from "@/lib/query/provider";
 import { Icon } from "@/components/icons/Icon";
-import { copy, pages } from "@/lib/copy";
+import { authCopy, copy, pages } from "@/lib/copy";
 
 const links = [
   { href: "/", label: copy.home },
@@ -19,15 +21,23 @@ const roleLinks = {
     { href: "/report", label: pages.report.title },
   ],
   merchant: [
+    { href: "/account", label: pages.account.title },
+    { href: "/report", label: pages.report.title },
     { href: "/merchant/dashboard", label: pages.merchantDashboard.title },
   ],
   moderator: [{ href: "/mod", label: pages.moderation.title }],
-  admin: [{ href: "/admin", label: pages.admin.title }],
+  admin: [
+    { href: "/admin", label: pages.admin.title },
+    { href: "/mod", label: pages.moderation.title },
+  ],
 };
 
 type NavRole = keyof typeof roleLinks;
 
 export function Nav({ role = "visitor" }: { role?: NavRole }) {
+  const router = useRouter();
+  const [signingOut, setSigningOut] = useState(false);
+  const [signoutError, setSignoutError] = useState(false);
   const [open, setOpen] = useState(false);
   const toggle = useRef<HTMLButtonElement>(null);
   return (
@@ -69,13 +79,64 @@ export function Nav({ role = "visitor" }: { role?: NavRole }) {
             </Link>
           </li>
         ))}
+        {role !== "visitor" && (
+          <li>
+            <button
+              type="button"
+              className="min-h-target text-link underline"
+              disabled={signingOut}
+              onClick={async () => {
+                setSigningOut(true);
+                setSignoutError(false);
+                try {
+                  const response = await fetch("/api/auth/logout", {
+                    method: "POST",
+                    cache: "no-store",
+                    redirect: "error",
+                  });
+                  if (!response.ok) throw new Error("Logout unavailable");
+                  getQueryClient().clear();
+                  router.replace("/");
+                  router.refresh();
+                } catch {
+                  setSignoutError(true);
+                } finally {
+                  setSigningOut(false);
+                }
+              }}
+            >
+              {authCopy.logout}
+            </button>
+            {signoutError && <p role="alert">{copy.error}</p>}
+          </li>
+        )}
       </ul>
     </nav>
   );
 }
 
-export function Header({ notice }: { notice: string | null }) {
+export function Header({
+  notice,
+  identity,
+}: {
+  notice: string | null;
+  identity?: { role: Exclude<NavRole, "visitor">; id: string };
+}) {
   const path = usePathname();
+  const router = useRouter();
+  useEffect(() => {
+    const refresh = () => router.refresh();
+    window.addEventListener(sessionEndedEvent, refresh);
+    return () => window.removeEventListener(sessionEndedEvent, refresh);
+  }, [router]);
+  const session = identity ? identity.id + ":" + identity.role : null;
+  const priorSession = useRef(session);
+  useEffect(() => {
+    if (priorSession.current !== session) {
+      getQueryClient().clear();
+      priorSession.current = session;
+    }
+  }, [session]);
   return (
     <header id="top" tabIndex={-1} className="border-b border-rule">
       {notice && <p className="border-b border-rule py-2">{notice}</p>}
@@ -105,7 +166,7 @@ export function Header({ notice }: { notice: string | null }) {
             )}
           </div>
         </div>
-        <Nav key={path} />
+        <Nav key={path} role={identity?.role ?? "visitor"} />
       </div>
     </header>
   );

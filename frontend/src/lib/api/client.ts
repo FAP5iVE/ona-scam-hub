@@ -1,6 +1,9 @@
 import type { z } from "zod";
+import { getQueryClient } from "@/lib/query/provider";
 import { ApiError } from "./errors";
 import { approvedRoute } from "./routes";
+
+export const sessionEndedEvent = "ona-session-ended";
 
 type BrowserRequest = {
   method?: "GET" | "POST" | "PATCH";
@@ -35,6 +38,13 @@ export async function apiRequest<T>(
           body: JSON.stringify(options.body),
         }),
   });
+  if (
+    response.headers.get("X-Ona-Session") === "ended" &&
+    typeof window !== "undefined"
+  ) {
+    getQueryClient().clear();
+    window.dispatchEvent(new Event(sessionEndedEvent));
+  }
   let payload: unknown;
   if (response.status !== 204) {
     try {

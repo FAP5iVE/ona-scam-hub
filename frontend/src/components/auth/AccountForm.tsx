@@ -5,10 +5,17 @@ import { useRouter } from "next/navigation";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/Actions";
 import { FormField, Input } from "@/components/ui/Fields";
+import { homeFor, returnPath } from "@/lib/auth/routes";
 import { authCopy, pages } from "@/lib/copy";
 import { SignIn, User } from "@/lib/schemas/auth";
 
-export function AccountForm({ mode }: { mode: "login" | "register" }) {
+export function AccountForm({
+  mode,
+  returnTo,
+}: {
+  mode: "login" | "register";
+  returnTo?: string;
+}) {
   const router = useRouter();
   const [error, setError] = useState(false);
   const [pending, setPending] = useState(false);
@@ -47,7 +54,12 @@ export function AccountForm({ mode }: { mode: "login" | "register" }) {
       const user = User.parse(await response.json());
       setPassword("");
       setPhone("");
-      router.replace(user.phone_verified ? "/account" : "/verify-phone");
+      router.replace(
+        user.phone_verified
+          ? (returnPath(returnTo, user.role) ?? homeFor(user.role))
+          : "/verify-phone",
+      );
+      router.refresh();
     } catch {
       setError(true);
     } finally {
