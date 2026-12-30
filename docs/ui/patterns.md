@@ -77,3 +77,10 @@ The shell starts with visitor links. Nav accepts a role for the account, merchan
 | --- | --- | --- |
 | `auth/AccountForm.tsx` AccountForm | Log in or register. Pass the mode for the current page. | Uses FormField, Input and Button. Session credentials travel in HttpOnly cookies and the form receives only the user summary. A failed login uses one message. |
 | `auth/VerifyPhoneForm.tsx` VerifyPhoneForm | Request a phone code or submit a six-digit code. | Uses FormField, Input and Button. Announces acceptance and verification, disables resend during cooldown, and shows distinct wrong, expired and locked messages. |
+
+## Recent flags
+
+| Component | Use and props | Behavior and tokens |
+| --- | --- | --- |
+| `feed/FlagFeed.tsx` FlagFeed | Receives the server's validated first page for the public feed. | Reuses MaskedValue, TagChip and LoadMore. Rows use border and secondary text tokens. Only an explicit request appends the next cursor page. |
+| `feed/FeedError.tsx` FeedError | Shows pinned feed failure copy and the safe request reference when supplied. | Reuses Alert. Pagination failures preserve already rendered flags. |

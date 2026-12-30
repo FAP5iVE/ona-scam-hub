@@ -230,3 +230,8 @@ export const authCopy = {
   otp_expired: "That code expired. Request a new code.",
   otp_locked: "No attempts remain. Request a new code.",
 } as const;
+
+export const feedCopy = {
+  empty: "There are no recent flags. Check again later.",
+  restart: "Start from the first page",
+} as const;
