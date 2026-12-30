@@ -20,4 +20,4 @@ Liveness returns HTTP 200 even while the database is down. Its probe has a two-s
 
 From `backend`, start the API with `uvicorn app.main:create_app --factory --no-proxy-headers`. The flag preserves the immediate peer address for FastAPI. FastAPI only accepts `X-Forwarded-For` with one IP literal and a matching `X-Proxy-Auth` credential (DX-6). The authenticated BFF can forward a single canonical UUID v4 in `X-Request-ID`. FastAPI generates an ID when that header is missing or fails validation.
 
-For QA-01, use `uvicorn app.main:create_app --factory --no-proxy-headers --host 0.0.0.0 --port $PORT` as the Render start command.
+For the Render repository root, use the start command in the [Wave 3 deployment runbook](DEPLOY.md) so the API can read the shared copy.
