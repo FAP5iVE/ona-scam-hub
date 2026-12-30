@@ -61,6 +61,17 @@ def _headers(user_id: int, role: UserRole, settings: Settings) -> dict[str, str]
     return {"Authorization": f"Bearer {token}"}
 
 
+async def _report_fixture(
+    client: httpx.AsyncClient, headers: dict[str, str], sequence: int
+) -> dict:
+    tags = await client.get(f"{_PREFIX}/tags", params={"kind": "scam"})
+    return {
+        "identifier": {"type": "website", "value": f"role-report-{sequence}.example.test"},
+        "tag_ids": [tags.json()["items"][0]["id"]],
+        "channel": "website",
+    }
+
+
 async def _operation_body(
     operation: str,
     client: httpx.AsyncClient,
@@ -129,10 +140,45 @@ async def test_each_implemented_operation_enforces_its_contract_role_matrix(
                     roles = expected["x-roles"]
                     allowed = "public" in roles or role in roles
                     headers = _headers(accounts[role], role, database_settings) if role else {}
+                    if expected["operationId"] == "verifyOtp" and role in {
+                        UserRole.REPORTER,
+                        UserRole.MERCHANT,
+                    }:
+                        async with app.state.database.transaction() as connection:
+                            await connection.execute(
+                                "UPDATE public.users SET phone_verified_at = NULL "
+                                "WHERE id = %(id)s",
+                                {"id": accounts[role]},
+                            )
                     body = await _operation_body(
                         expected["operationId"], client, sender, role, allowed, sequence
                     )
-                    response = await client.request(method, path, headers=headers, json=body)
+                    operation_id = expected["operationId"]
+                    destination = path
+                    if operation_id in {"createReport", "retractReport"} and role in {
+                        UserRole.REPORTER,
+                        UserRole.MERCHANT,
+                    }:
+                        async with app.state.database.transaction() as connection:
+                            await connection.execute(
+                                "UPDATE public.users SET phone_verified_at = now() "
+                                "WHERE id = %(id)s",
+                                {"id": accounts[role]},
+                            )
+                    if operation_id == "createReport":
+                        body = await _report_fixture(client, headers, sequence)
+                    if operation_id == "retractReport":
+                        identifier = "1"
+                        if allowed:
+                            report = await client.post(
+                                f"{_PREFIX}/reports",
+                                headers=headers,
+                                json=await _report_fixture(client, headers, 10 + sequence),
+                            )
+                            assert report.status_code == 201
+                            identifier = report.json()["id"]
+                        destination = path.replace("{id}", identifier)
+                    response = await client.request(method, destination, headers=headers, json=body)
                     case = (method, path, role, response.status_code)
                     if allowed:
                         assert str(response.status_code) in {

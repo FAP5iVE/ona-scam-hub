@@ -48,6 +48,27 @@ class IdentifiersRepository(BaseRepository[Identifier]):
     async def get_full_by_id(self, identifier_id: int) -> Identifier | None:
         return await self.fetch_one(_SELECT_FULL, {"id": identifier_id, "key": None})
 
+    async def lock_by_id(self, identifier_id: int) -> Identifier:
+        return await self.execute_returning(
+            """
+            SELECT id, type, normalized_value, lookup_key, status, cycle, report_count,
+                anomaly_hold,
+                last_flagged_at, status_changed_at, locked_by, locked_at, created_at, updated_at
+            FROM public.identifiers WHERE id = %(id)s FOR UPDATE
+            """,
+            {"id": identifier_id},
+        )
+
+    async def masks(self, identifier_ids: list[int]) -> dict[int, str]:
+        cursor = await self._connection.execute(
+            """
+            SELECT id, public.mask_identifier(type, normalized_value) FROM public.identifiers
+            WHERE id = ANY(%(ids)s)
+            """,
+            {"ids": identifier_ids},
+        )
+        return dict(await cursor.fetchall())
+
     async def get_or_create(self, kind: IdentifierType, canonical: str, key: bytes) -> Identifier:
         inserted = await self.fetch_one(
             """
