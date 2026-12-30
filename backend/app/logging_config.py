@@ -4,13 +4,24 @@ from contextvars import ContextVar
 from datetime import UTC, datetime
 
 request_id: ContextVar[str | None] = ContextVar("request_id", default=None)
-_EVENTS = frozenset({"health_checked", "unexpected_error"})
+_EVENTS = frozenset(
+    {
+        "health_checked",
+        "rate_limit_account",
+        "rate_limit_cleanup_unavailable",
+        "rate_limit_ip",
+        "rate_limit_phone",
+        "rate_limit_phone_ip",
+        "unexpected_error",
+    }
+)
 _LOGGERS = frozenset(
     {
         "root",
         "app.main",
         "app.api.routers.health",
         "app.api.error_handlers",
+        "app.middleware.rate_limit",
         "uvicorn",
         "uvicorn.error",
         "httpx",

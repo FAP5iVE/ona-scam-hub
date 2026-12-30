@@ -13,6 +13,7 @@ from app.config import Settings
 from app.db.database import Database
 from app.domain.enums import UserRole
 from app.main import create_app
+from app.middleware.rate_limit import enforce_rate_limit
 from app.security.jwt_tokens import issue_token
 from app.security.otp_sender import OtpSender
 from app.security.passwords import hash_password
@@ -128,6 +129,8 @@ async def test_each_implemented_operation_enforces_its_contract_role_matrix(
     app = create_app(database_settings)
     sender = _CaptureSender()
     app.dependency_overrides[get_otp_sender] = lambda: sender
+    # The matrix repeats login and OTP cases against the same synthetic subjects.
+    app.dependency_overrides[enforce_rate_limit] = lambda: None
     operations = _operations(app.openapi())
 
     async with app.router.lifespan_context(app):

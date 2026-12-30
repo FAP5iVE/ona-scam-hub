@@ -1,7 +1,8 @@
+import asyncio
 from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.middleware.exceptions import ExceptionMiddleware
@@ -18,6 +19,7 @@ from app.config import Settings
 from app.db.database import Database
 from app.exceptions import DomainError
 from app.logging_config import configure_logging
+from app.middleware.rate_limit import enforce_rate_limit, maintain_rate_limits
 from app.middleware.request_id import RequestIDMiddleware
 
 
@@ -31,16 +33,22 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         # Keep liveness available while the pool retries a cold or unavailable database.
         await database.open(wait=False)
         application.state.database = database
+        cleanup = asyncio.create_task(maintain_rate_limits(database))
         try:
             yield
         finally:
             application.state.database = None
-            await database.close()
+            cleanup.cancel()
+            try:
+                with suppress(asyncio.CancelledError):
+                    await cleanup
+            finally:
+                await database.close()
 
     app = FastAPI(title="Ona Scam Hub API", version="1.0.0", lifespan=lifespan)
     app.state.settings = settings
     app.state.database = None
-    app.include_router(api_router, prefix="/api/v1")
+    app.include_router(api_router, prefix="/api/v1", dependencies=[Depends(enforce_rate_limit)])
 
     app.add_exception_handler(DomainError, domain_error)
     app.add_exception_handler(RequestValidationError, request_validation_error)
