@@ -95,3 +95,7 @@ WHERE (identifier.status, identifier.cycle, identifier.report_count, identifier.
 ```
 
 BC-12 locks the identifier, marks the accepted appeal, supersedes the closed cycle's counting reports, clears the lock and sets `DELISTED` and its transition time in the same transaction. BC-07 locks the identifier and files the first admissible post-delisting report in `cycle + 1`. The recompute adopts that cycle once an eligible report exists. Reports from the closed cycle stay superseded. BC-07 also enforces verified ownership exclusion and the UTC daily filing cap before inserting, under its service transaction locks. The status function counts only eligible existing reports. DB-15 and BC-06 exercise the public projection and omit metadata below HIGH_RISK.
+
+## W3-01 · Recent flags use the database mask
+
+The feed queries `public.public_recent_flags`, which exposes HIGH_RISK rows and calls `public.mask_identifier` in PostgreSQL. The API maps these rows to the public Flag schema. It uses the database identifier ID only to break timestamp ties in descending order and build the operation-bound cursor. The public rows expose neither that ID nor the original input.

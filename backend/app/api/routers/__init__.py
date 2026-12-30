@@ -1,6 +1,6 @@
 from fastapi import APIRouter
 
-from app.api.routers import auth, health, lookup, references, reports
+from app.api.routers import auth, feed, health, lookup, references, reports
 
 api_router = APIRouter()
 api_router.include_router(health.router)
@@ -8,3 +8,4 @@ api_router.include_router(auth.router)
 api_router.include_router(references.router)
 api_router.include_router(lookup.router)
 api_router.include_router(reports.router)
+api_router.include_router(feed.router)

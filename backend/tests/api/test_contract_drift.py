@@ -32,7 +32,6 @@ _PENDING_OPERATIONS = {
     "queueCounts",
     "readEvidence",
     "readMerchant",
-    "recentFlags",
     "releaseQueue",
     "replyReview",
     "requestMerchantOtp",
