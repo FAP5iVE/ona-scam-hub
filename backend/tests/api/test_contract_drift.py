@@ -28,7 +28,6 @@ _PENDING_OPERATIONS = {
     "decideReview",
     "listReviews",
     "lockIdentifier",
-    "lookup",
     "myAppeals",
     "myMerchant",
     "myReports",

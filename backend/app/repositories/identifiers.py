@@ -34,6 +34,17 @@ class IdentifiersRepository(BaseRepository[Identifier]):
             {"key": key},
         )
 
+    async def find_expired_hold(self, key: bytes) -> int | None:
+        cursor = await self._connection.execute(
+            """
+            SELECT id FROM public.identifiers
+            WHERE lookup_key = %(key)s AND anomaly_hold AND NOT public.anomaly_hold_applies(id)
+            """,
+            {"key": key},
+        )
+        row = await cursor.fetchone()
+        return int(row[0]) if row is not None else None
+
     async def get_full_by_id(self, identifier_id: int) -> Identifier | None:
         return await self.fetch_one(_SELECT_FULL, {"id": identifier_id, "key": None})
 

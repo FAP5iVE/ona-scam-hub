@@ -70,6 +70,8 @@ async def _operation_body(
     sequence: int,
 ) -> dict[str, str] | None:
     credentials = {"phone": _SEED_PHONES[UserRole.REPORTER], "password": _PASSPHRASE}
+    if operation == "lookup":
+        return {"type": "website", "value": "lookup-role.example.test"}
     if operation == "register":
         return {**credentials, "phone": f"+265000000{850 + sequence:03d}"}
     if operation == "login":
