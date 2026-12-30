@@ -24,10 +24,12 @@ disposable local test connection first. Direct commands use that variable,
 even when `TEST_DATABASE_URL` is set. Check the target before rebuilding.
 
 ```sh
-python scripts/dbtool.py rebuild
+python scripts/dbtool.py rebuild --seed
 python scripts/dbtool.py status
 python scripts/dbtool.py test
 ```
+
+Set `IDENTIFIER_HMAC_KEY` for the synthetic development seed. The query-count suite uses that seed. Use the plain `rebuild` command when only the schema is needed.
 
 `status` checks migration filenames and byte hashes against the ledger.
 Add a numbered migration for a schema change. Keep applied files unchanged.
