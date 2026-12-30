@@ -6,7 +6,7 @@ The owner authorized early Wave 2 implementation before G1. Use the [task cards]
 
 ## Frontend handoff
 
-| Wave 1 work | Wave 2 caller | Check when the foundation lands |
+| Wave 1 work | Wave 2 caller | Reconciliation check |
 | --- | --- | --- |
 | FP-04 status components and public copy | FC-01 | Reuse the banner and existing primitives. Use the four strict lookup response branches, with risk metadata only for HIGH_RISK. |
 | FP-05 route shell, public routes and navigation | FC-01, FA-01 | The Wave 1 shell owns route groups and placeholders. Replace only the lookup and auth page bodies on the reconciled base. Keep one heading and preserve shell navigation, loading, and safe error behavior. |
@@ -22,7 +22,7 @@ For FP-06, check the authenticated proxy header interface in BP-04 before combin
 - BA-01 and BA-02 consume `refresh_tokens.token_hash`, `otp_codes.subject_key` and `otp_codes.code_hash` as `bytea`. BA-02 closes the prior OTP slot and inserts its replacement in one transaction. BM-01 checks the active verified identifier claim under the identifier lock. BM-02 checks that staff do not decide their own verification request.
 - DB-11 owns evidence storage in migration 011. DB-12 defines the generic trigger in 010. Apply the evidence trigger in 011 after the evidence table exists per [DB spec §3.9](../spec/04-DB-SPEC.md#39-audit-010). Coordinate these tasks as a pair so `dbtool` always sees a contiguous, runnable migration sequence. Verify the full audit suite with both migrations present.
 - DB-13 needs the appeals schema from DB-09 to implement open-appeal precedence. Run the status scenarios after the required tables are in the same database. DB-15 owns 013 and must precede the performance indexes in 014 on the integration branch.
-- BP-05 can start the tags, brands and contract test uses the audit schema from DB-12. The public tags and brands routes are enabled, and the read-only audit repository is available for the later audit endpoint.
-- BP-06 owns database-aware health and readiness. Exercise the case where the pool was established and the database becomes unavailable. The current BP-04 lifespan fails startup if it cannot establish the pool within its timeout.
+- BP-05 enables the public tags and brands routes. Its read-only audit repository uses the DB-12 schema and is ready for the later audit endpoint.
+- BP-06 starts the pool in the background. Liveness reports an unavailable database with HTTP 200, and readiness returns HTTP 503 until the database and migration ledger are usable.
 
 Use the [review checklist](04-WORK-STRUCTURE.md#7-reviewer-checklist-every-change) after rebasing. Record task completion only after the card's checks pass on the integrated candidate.
