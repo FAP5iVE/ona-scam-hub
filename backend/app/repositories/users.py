@@ -1,0 +1,73 @@
+from dataclasses import dataclass, field
+
+from psycopg import AsyncConnection
+
+from app.repositories.base import BaseRepository
+
+
+@dataclass(frozen=True, slots=True)
+class Account:
+    id: int
+    role: str
+    phone_verified: bool
+    is_active: bool
+    password_hash: str | None = field(repr=False)
+
+
+class UsersRepository(BaseRepository[Account]):
+    def __init__(self, connection: AsyncConnection) -> None:
+        super().__init__(connection, Account)
+
+    async def register(self, phone: str, password_hash: str) -> Account | None:
+        return await self.fetch_one(
+            """
+            INSERT INTO public.users (phone_normalized, password_hash)
+            VALUES (%(phone)s, %(password_hash)s)
+            ON CONFLICT (phone_normalized) WHERE phone_normalized IS NOT NULL DO NOTHING
+            RETURNING id, role, phone_verified_at IS NOT NULL AS phone_verified,
+                      is_active, password_hash
+            """,
+            {"phone": phone, "password_hash": password_hash},
+        )
+
+    async def by_phone(self, phone: str) -> Account | None:
+        return await self.fetch_one(
+            """
+            SELECT id, role, phone_verified_at IS NOT NULL AS phone_verified,
+                   is_active, password_hash
+            FROM public.users WHERE phone_normalized = %(phone)s
+            """,
+            {"phone": phone},
+        )
+
+    async def by_id(self, user_id: int) -> Account | None:
+        return await self.fetch_one(
+            """
+            SELECT id, role, phone_verified_at IS NOT NULL AS phone_verified,
+                   is_active, password_hash
+            FROM public.users WHERE id = %(id)s
+            """,
+            {"id": user_id},
+        )
+
+    async def lock_for_login(self, user_id: int) -> Account | None:
+        return await self.fetch_one(
+            """
+            SELECT id, role, phone_verified_at IS NOT NULL AS phone_verified,
+                   is_active, password_hash
+            FROM public.users WHERE id = %(id)s
+            FOR NO KEY UPDATE
+            """,
+            {"id": user_id},
+        )
+
+    async def replace_password_hash(self, user_id: int, password_hash: str) -> None:
+        await self.execute_returning(
+            """
+            UPDATE public.users SET password_hash = %(password_hash)s
+            WHERE id = %(id)s
+            RETURNING id, role, phone_verified_at IS NOT NULL AS phone_verified,
+                      is_active, password_hash
+            """,
+            {"id": user_id, "password_hash": password_hash},
+        )
