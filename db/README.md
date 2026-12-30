@@ -69,3 +69,30 @@ ROLLBACK;
 | `seed/` | Synthetic datasets when available. Bulk data stays local and outside tests |
 | `queries/` | Query exercises and performance probes |
 | `scripts/` | PowerShell wrapper for the development rebuild |
+
+## Scale exercise
+
+Use a fresh disposable local benchmark database. Point `DATABASE_URL` at it
+and set `IDENTIFIER_HMAC_KEY` in the local environment for the seed and
+queries. Keep the benchmark database separate from the ordinary test database.
+The bulk fixture needs an empty identifiers table and is refused in CI, in
+test mode and on remote targets.
+
+```sh
+python scripts/dbtool.py rebuild
+python scripts/dbtool.py seed --bulk
+psql -X -v ON_ERROR_STOP=1 -f db/queries/c_scale.sql
+python scripts/dbtool.py drop
+```
+
+Configure your normal local psql connection environment to point to the same
+benchmark database before running the query file. The plans exercise the
+existing exact lookup index, the new feed and queue indexes, and the internal
+website similarity search. See the [PostgreSQL 18 measurements](../docs/perf/db-evidence.md).
+
+## Schema diagram
+
+After applying the migrations, point `DATABASE_URL` at a local database and run
+`python scripts/erd.py`. It reads PostgreSQL's catalog and updates the
+[Mermaid diagram](../docs/erd/erd-v1.md) with the current tables, keys and foreign
+key deletion rules. The script reads schema metadata only.
