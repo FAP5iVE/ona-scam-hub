@@ -1,0 +1,107 @@
+from datetime import datetime
+
+from psycopg import AsyncConnection
+
+from app.domain.enums import IdentifierStatus, IdentifierType
+from app.domain.models import Flag, Identifier, PublicIdentifier
+from app.exceptions import NotFoundError
+from app.repositories.base import BaseRepository
+
+_SELECT_FULL = """
+SELECT id, type, normalized_value, lookup_key, status, cycle, report_count, anomaly_hold,
+    last_flagged_at, status_changed_at, locked_by, locked_at, created_at, updated_at
+FROM public.identifiers
+WHERE id = %(id)s OR lookup_key = %(key)s
+"""
+
+
+class IdentifiersRepository(BaseRepository[Identifier]):
+    def __init__(self, connection: AsyncConnection) -> None:
+        super().__init__(connection, Identifier)
+        self._public = BaseRepository(connection, PublicIdentifier)
+        self._flags = BaseRepository(connection, Flag)
+
+    async def get_by_lookup_key(self, key: bytes) -> PublicIdentifier | None:
+        return await self._public.fetch_one(
+            """
+            SELECT projection.identifier_id, projection.status, projection.report_count,
+                projection.tags, projection.last_flagged_at
+            FROM public.identifiers AS identifier
+            JOIN public.public_lookup_status AS projection ON projection.identifier_id =
+                identifier.id
+            WHERE identifier.lookup_key = %(key)s
+            """,
+            {"key": key},
+        )
+
+    async def get_full_by_id(self, identifier_id: int) -> Identifier | None:
+        return await self.fetch_one(_SELECT_FULL, {"id": identifier_id, "key": None})
+
+    async def get_or_create(self, kind: IdentifierType, canonical: str, key: bytes) -> Identifier:
+        inserted = await self.fetch_one(
+            """
+            INSERT INTO public.identifiers (type, normalized_value, lookup_key)
+            VALUES (%(kind)s, %(canonical)s, %(key)s)
+            ON CONFLICT (lookup_key) DO NOTHING
+            RETURNING id, type, normalized_value, lookup_key, status, cycle, report_count,
+                anomaly_hold,
+                last_flagged_at, status_changed_at, locked_by, locked_at, created_at, updated_at
+            """,
+            {"kind": kind, "canonical": canonical, "key": key},
+        )
+        if inserted is not None:
+            return inserted
+        # Read in a new snapshot after a concurrent insert wins the unique-key race.
+        existing = await self.fetch_one(_SELECT_FULL, {"id": None, "key": key})
+        if existing is None:
+            raise NotFoundError()
+        return existing
+
+    async def set_status_fields(
+        self,
+        identifier_id: int,
+        *,
+        status: IdentifierStatus,
+        cycle: int,
+        report_count: int,
+        anomaly_hold: bool,
+        status_changed_at: datetime,
+        last_flagged_at: datetime | None,
+    ) -> Identifier:
+        return await self.execute_returning(
+            """
+            UPDATE public.identifiers SET status = %(status)s, cycle = %(cycle)s,
+                report_count = %(count)s, anomaly_hold = %(hold)s,
+                status_changed_at = %(changed)s, last_flagged_at = %(flagged)s
+            WHERE id = %(id)s
+            RETURNING id, type, normalized_value, lookup_key, status, cycle, report_count,
+                anomaly_hold,
+                last_flagged_at, status_changed_at, locked_by, locked_at, created_at, updated_at
+            """,
+            {
+                "status": status,
+                "cycle": cycle,
+                "count": report_count,
+                "hold": anomaly_hold,
+                "changed": status_changed_at,
+                "flagged": last_flagged_at,
+                "id": identifier_id,
+            },
+        )
+
+    async def list_feed_masked(
+        self, limit: int, before: tuple[datetime, int] | None = None
+    ) -> list[Flag]:
+        timestamp, identifier_id = before if before is not None else (None, None)
+        return await self._flags.fetch_all(
+            """
+            SELECT identifier_id, masked_identifier, type, status, report_count, tags,
+                last_flagged_at
+            FROM public.public_recent_flags
+            WHERE %(timestamp)s::timestamptz IS NULL
+                OR (last_flagged_at, identifier_id) < (%(timestamp)s, %(id)s)
+            ORDER BY last_flagged_at DESC, identifier_id DESC
+            LIMIT %(limit)s
+            """,
+            {"timestamp": timestamp, "id": identifier_id, "limit": limit},
+        )
