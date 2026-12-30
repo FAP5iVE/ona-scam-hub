@@ -91,6 +91,16 @@ class GroundHistory(unittest.TestCase):
         self.record("Gate: G2")
         self.assertIn("G2", status.completed_on_main(self.root))
 
+    def test_g3_requires_both_deployment_cards(self):
+        self.record(*(f"Task: {name}" for name in sorted(status.GROUND)), "Gate: G0")
+        self.record(*(f"Task: {name}" for name in sorted(status.FOUNDATIONS)), "Gate: G1")
+        self.record(*(f"Task: {name}" for name in sorted(status.WAVE_TWO)), "Gate: G2")
+        self.record(*(f"Task: {name}" for name in sorted(status.WAVE_THREE - {"QA-02"})), "Gate: G3")
+        self.record("Task: QA-02")
+        self.assertNotIn("G3", status.completed_on_main(self.root))
+        self.record("Gate: G3")
+        self.assertIn("G3", status.completed_on_main(self.root))
+
     def test_branch_claims_and_gate_control_the_ready_list(self):
         plan = self.root / "docs/plan/03-IMPLEMENTATION-PLAN.md"
         plan.parent.mkdir(parents=True)

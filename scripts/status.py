@@ -25,6 +25,14 @@ WAVE_TWO = {
     )
     for number in range(first, last + 1)
 }
+WAVE_THREE = {
+    f"{lane}-{number:02}"
+    for lane, first, last in (
+        ("BC", 5, 9), ("BA", 4, 5), ("FC", 2, 4), ("FA", 2, 2),
+        ("FP", 9, 9), ("QA", 1, 2),
+    )
+    for number in range(first, last + 1)
+}
 WAVE = re.compile(r"^## Wave ([0-8])\b")
 ROW = re.compile(r"^\| ([A-Z]+-\d{2}) \| ([^|]+) \|")
 NEED = re.compile(r"\b(?:[A-Z]+-\d{2}|G[0-8]|[IS]-\d+)\b")
@@ -70,7 +78,12 @@ def completed_on_main(root: Path) -> set[str]:
             completed.add(name)
         elif key.lower() == "gate" and re.fullmatch(r"G[0-8]", name):
             # A premature gate must not activate when a missing card lands later.
-            prerequisites = {"G0": GROUND, "G1": FOUNDATIONS | {"G0"}, "G2": WAVE_TWO | {"G1"}}
+            prerequisites = {
+                "G0": GROUND,
+                "G1": FOUNDATIONS | {"G0"},
+                "G2": WAVE_TWO | {"G1"},
+                "G3": WAVE_THREE | {"G2"},
+            }
             if prerequisites.get(name, set()) <= completed:
                 completed.add(name)
     return completed
