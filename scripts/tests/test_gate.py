@@ -82,6 +82,15 @@ class GroundHistory(unittest.TestCase):
         card, = status.parse_cards("## Wave 0\n| ARC-08 | ARC-02, I-1 | Shared | Done |")
         self.assertEqual(status.classify(card, set(), set(), {"ARC-02", "I-1"}), ("blocked", "ARC-02"))
 
+    def test_g2_must_follow_all_wave_two_tasks(self):
+        self.record(*(f"Task: {name}" for name in sorted(status.GROUND)), "Gate: G0")
+        self.record(*(f"Task: {name}" for name in sorted(status.FOUNDATIONS)), "Gate: G1")
+        self.record(*(f"Task: {name}" for name in sorted(status.WAVE_TWO - {"ARC-11"})), "Gate: G2")
+        self.record("Task: ARC-11")
+        self.assertNotIn("G2", status.completed_on_main(self.root))
+        self.record("Gate: G2")
+        self.assertIn("G2", status.completed_on_main(self.root))
+
     def test_branch_claims_and_gate_control_the_ready_list(self):
         plan = self.root / "docs/plan/03-IMPLEMENTATION-PLAN.md"
         plan.parent.mkdir(parents=True)
@@ -98,6 +107,25 @@ class GroundHistory(unittest.TestCase):
 
 
 class GateCommand(unittest.TestCase):
+    def test_frontend_gate_checks_unrounded_totals_and_each_credential_module(self):
+        with tempfile.TemporaryDirectory() as folder, contextlib.redirect_stdout(io.StringIO()):
+            frontend = Path(folder)
+            module = frontend / "src/lib/auth/exchange.ts"
+            module.parent.mkdir(parents=True)
+            module.touch()
+            report = frontend / "coverage-summary.json"
+
+            def metrics(statements, branches):
+                return {
+                    "statements": {"total": 1000, "covered": statements},
+                    "branches": {"total": 1000, "covered": branches},
+                }
+
+            report.write_text(json.dumps({"total": metrics(800, 700), str(module): metrics(900, 850)}))
+            self.assertTrue(gate.frontend_coverage(report, frontend))
+            report.write_text(json.dumps({"total": metrics(800, 700), str(module): metrics(900, 849)}))
+            self.assertFalse(gate.frontend_coverage(report, frontend))
+
     def test_failed_checks_cannot_be_overridden_by_owner_confirmation(self):
         args = ["0", "--scratch-db", "ona_test", "--confirm-owner-checks"]
         with (

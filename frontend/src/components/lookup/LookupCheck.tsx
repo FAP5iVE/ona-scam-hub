@@ -19,10 +19,11 @@ const pinnedLookup = LookupResponse.refine(
 export function LookupCheck() {
   const nextIdentifier = useRef<IdentifierInput | null>(null);
   const checking = useRef(false);
+  const [showResult, setShowResult] = useState(false);
   const [slow, setSlow] = useState(false);
   const [deadline, setDeadline] = useState(0);
   const [remaining, setRemaining] = useState(0);
-  const { data, error, isPending, mutate } = useMutation({
+  const { data, error, isPending, mutate, reset } = useMutation({
     mutationFn: () => {
       const identifier = nextIdentifier.current;
       nextIdentifier.current = null;
@@ -62,16 +63,22 @@ export function LookupCheck() {
     return () => window.clearInterval(timer);
   }, [deadline]);
 
+  const response = showResult ? data : undefined;
   return (
     <div className="grid gap-4">
-      {!data && <p>{copy.caution}</p>}
+      {!response && <p>{copy.caution}</p>}
       <LookupForm
+        onEdit={() => {
+          setShowResult(false);
+          if (data) reset();
+        }}
         pending={isPending}
         blocked={remaining > 0}
         onCheck={(identifier) => {
           if (checking.current || secondsRemaining(deadline, Date.now()) > 0)
             return;
           checking.current = true;
+          setShowResult(true);
           setSlow(false);
           setDeadline(0);
           setRemaining(0);
@@ -80,7 +87,7 @@ export function LookupCheck() {
         }}
       />
       <LookupResult
-        response={data}
+        response={response}
         error={error}
         pending={isPending}
         slow={slow}

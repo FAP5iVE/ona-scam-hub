@@ -26,3 +26,13 @@ For FP-06, check the authenticated proxy header interface in BP-04 before combin
 - BP-06 starts the pool in the background. Liveness reports an unavailable database with HTTP 200, and readiness returns HTTP 503 until the database and migration ledger are usable.
 
 Use the [review checklist](04-WORK-STRUCTURE.md#7-reviewer-checklist-every-change) after rebasing. Record task completion only after the card's checks pass on the integrated candidate.
+
+## G2 owner review
+
+On 30 Dec 2026 the owner confirmed review and acceptance of the [synthetic seed scenarios](../../db/seed/README.md), the [schema ERD](../erd/erd-v1.md), and the [D7 review model](../decisions.md). The owner reviewed the Wave 2 implementation published through `b117bc4`. Automated coverage verification is recorded separately from this acceptance.
+
+## G2 automated verification
+
+The clean-main run of `python scripts/gate.py 2 --scratch-db ona_g2_integration --confirm-owner-checks` passed on 30 Dec 2026. It applied all 14 PostgreSQL 18 migrations, ran the seed and SQL checks twice, and passed 20 of 20 queue races. It also passed contract, backend coverage, frontend build, and browser checks. The [performance evidence](../perf/db-evidence.md) and [UI reviewer calibration](../ui/calibration.md) are linked from the gate.
+
+The isolated Vitest 5.1.2 V8 provider measured 568 of 630 frontend statements and 403 of 462 branches. The session exchange covered 50 of 50 statements and 41 of 42 branches, and every credential and session proxy module met its floor. The development-only component preview is tested separately and returns 404 in deployed modes. The coverage provider was installed for validation outside the project manifests.

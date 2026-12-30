@@ -9,7 +9,7 @@ The [root layout](../../frontend/src/app/layout.tsx) owns the skip target, page 
 | Component | Use and props | Behavior and tokens |
 | --- | --- | --- |
 | `layout/Shell.tsx` SkipLink | First element on every page, no props | Tab reveals the link. Enter focuses main. Uses link, target and the shared focus outline. |
-| `layout/Header.tsx` Header | Every page. Pass the pinned demo notice or null as notice. | Wordmark uses semibold. Home alone shows the caption in muted. A rule separates the header from main. |
+| `layout/Header.tsx` Header | Every page. Pass the pinned demo notice or null as notice. | The supplied horizontal logo is 176 px wide from sm. On smaller screens the supplied icon sits beside the semibold wordmark. Both layouts expose one accessible name. Home alone shows the Chichewa caption in muted. |
 | `layout/Header.tsx` Nav | Header, no props | Under sm, Enter or Space opens Menu. Tab follows the links. Escape returns focus to Menu. Moving focus out closes it. Uses target, border and control radius. |
 | `layout/Shell.tsx` Footer | Every page, no props | Home and Back to top use secondary, link and target. Legal text uses caption and muted. |
 

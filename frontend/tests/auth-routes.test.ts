@@ -41,7 +41,10 @@ beforeEach(() => {
   vi.stubEnv("APP_ENV", "test");
 });
 
-afterEach(() => vi.unstubAllEnvs());
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllEnvs();
+});
 
 function request(headers: Record<string, string> = {}) {
   return new NextRequest(site + "/api/auth/login", {
@@ -107,3 +110,112 @@ it("clears the local session when logout cannot reach upstream", async () => {
     expect.stringMatching(/^ona_rt=.*Max-Age=0/),
   ]);
 });
+
+it("clears cookies without contacting the backend when there is no refresh cookie", async () => {
+  const upstream = vi.spyOn(globalThis, "fetch");
+  const response = await logout(request());
+  expect(response.status).toBe(204);
+  expect(response.headers.getSetCookie()).toHaveLength(2);
+  expect(upstream).not.toHaveBeenCalled();
+});
+
+it("rejects exchange when the runtime site origin is missing", async () => {
+  vi.stubEnv("NEXT_PUBLIC_SITE_URL", undefined);
+  const response = await login(request());
+  expect(response.status).toBe(403);
+  expect(response.headers.getSetCookie()).toEqual([]);
+});
+
+it.each([
+  ["text/plain", "{}"],
+  ["application/json", "not json"],
+  ["application/json", JSON.stringify({ phone: "+265000000019" })],
+])(
+  "rejects malformed credential input before contacting upstream",
+  async (contentType, body) => {
+    const upstream = vi.spyOn(globalThis, "fetch");
+    const response = await login(
+      new NextRequest(site + "/api/auth/login", {
+        method: "POST",
+        headers: { Origin: site, "Content-Type": contentType },
+        body,
+      }),
+    );
+    expect(response.status).toBe(422);
+    expect(upstream).not.toHaveBeenCalled();
+  },
+);
+
+const upstreamError = {
+  error: { code: "rate_limited", message: "Slow down", request_id: "fixture" },
+};
+
+it.each(["15", "unavailable", null])(
+  "only forwards a valid retry interval (%s)",
+  async (delay) => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      Response.json(upstreamError, {
+        status: 429,
+        headers: delay === null ? {} : { "Retry-After": delay },
+      }),
+    );
+    const response = await login(request());
+    expect(response.status).toBe(429);
+    expect(response.headers.get("Retry-After")).toBe(
+      delay === "15" ? delay : null,
+    );
+    expect(response.headers.getSetCookie()).toEqual([]);
+  },
+);
+
+it.each([
+  [429, { error: "unexpected envelope" }],
+  [401, upstreamError],
+  [201, {}],
+])(
+  "rejects unexpected upstream exchange responses (%s)",
+  async (status, payload) => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      Response.json(payload, { status }),
+    );
+    const response = await login(request());
+    expect(response.status).toBe(503);
+    expect(response.headers.getSetCookie()).toEqual([]);
+  },
+);
+
+function fixtureToken(payload: unknown) {
+  return (
+    "fixture." +
+    Buffer.from(JSON.stringify(payload)).toString("base64url") +
+    ".fixture"
+  );
+}
+
+it.each([
+  "not-a-token",
+  "fixture..fixture",
+  fixtureToken("not-an-object"),
+  fixtureToken(null),
+  fixtureToken({}),
+  fixtureToken({ exp: "not-a-number" }),
+  fixtureToken({ exp: 1.25 }),
+  fixtureToken({ exp: 1 }),
+])(
+  "rejects malformed or expired upstream credentials without setting cookies",
+  async (token) => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      Response.json({
+        user: { id: "21", role: "reporter", phone_verified: true },
+        access_token: token,
+        refresh_token: fixtureToken({
+          exp: Math.floor(Date.now() / 1000) + 90,
+        }),
+        token_type: "bearer",
+      }),
+    );
+    const response = await login(request());
+    expect(response.status).toBe(503);
+    expect(response.headers.getSetCookie()).toEqual([]);
+  },
+);
