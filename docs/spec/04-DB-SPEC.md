@@ -97,6 +97,12 @@ Except where marked, the values above are replacement defaults for the synthetic
 
 `audit_log`: generated `id`, nullable `actor_id bigint` (historical id, not a cascading FK), nullable `request_id text`, `action text` (`insert`, `update`, `delete` for row triggers), `target_type text`, `target_id bigint`, `occurred_at timestamptz DEFAULT now()`. Record only IDs and safe metadata, never whole rows, proof material, private notes or PII. A generic `AFTER INSERT OR UPDATE OR DELETE` row trigger audits `users`, `identifiers`, `identifier_claims`, `reports`, `merchants`, `merchant_verifications`, `appeals`, `reviews` and `evidence_files`. Because `evidence_files` arrives in 011, attach its trigger in 011 after creating the table. For any other audited row with a nonstandard id, add a deliberate target mapping rather than logging arbitrary data. Generic trigger reads `nullif(current_setting('app.actor_id', true), '')` and similarly for `app.request_id`; the backend sets them with `set_config(..., true)`. Missing settings are NULL. History inserts commit with the originating transaction; reject UPDATE, DELETE and runtime TRUNCATE on the audit log. Audit inserts are allowed to the trigger owner, not direct runtime clients.
 
+### 3.9a Moderation claim generations and private lock history (015; CR-003)
+
+All four queue tables add a nullable UUIDv4 claim generation token. It is present exactly when the other claim columns are present. Each acquisition rotates the token; release, decision and any terminal transition clear it with the claim columns. Require the matching generation before a decision or release. Expire abandoned claims safely.
+
+Identifier lock/unlock history retains the identifier ID, staff actor ID, action (lock/unlock), nonblank private note of at most 1,000 characters, request ID and timestamp. The event and associated identifier change commit together. History is append-only, accessible only to authorized private storage paths. Public audit events retain only IDs and metadata.
+
 ### 3.10 Evidence and rate limits (011)
 
 `evidence_files`: generated `id`, `report_id` FK, uploader FK, opaque storage key (unique), `mime_type`, `size_bytes bigint` in `1..5242880`, `created_at`; allowed MIME types for future approval are `application/pdf`, `image/jpeg`, `image/png` and `image/webp`. No user filenames or object URLs in public output. The table can exist while upload and download remain disabled under the product and API rules.
@@ -138,6 +144,7 @@ The identifier key's unique index already handles exact lookups; do not add a du
 | 012 | `012_status_functions.sql` |
 | 013 | `013_views.sql` |
 | 014 | `014_performance_indexes.sql` |
+| 015 | `015_moderation_claim_tokens_and_lock_notes.sql` |
 
 ## 8. Query exercises and vocabulary
 

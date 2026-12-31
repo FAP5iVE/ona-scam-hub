@@ -1,5 +1,6 @@
+import { randomUUID } from "node:crypto";
 import { readFileSync, readdirSync } from "node:fs";
-import { createServer } from "node:http";
+import { createServer, type IncomingMessage } from "node:http";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -48,15 +49,147 @@ function mockToken(seconds: number) {
   return "eyJhbGciOiJub25lIn0." + payload + ".mock-only";
 }
 
+async function requestBody(request: IncomingMessage) {
+  let raw = "";
+  for await (const chunk of request) {
+    raw += chunk;
+    if (raw.length > 4096) throw new Error("Mock request too large");
+  }
+  return raw ? (JSON.parse(raw) as Record<string, unknown>) : {};
+}
+
 export function createMockApi() {
-  return createServer((request, response) => {
-    request.resume();
+  const claims = new Map<string, { moderator: string; token: string }>();
+  const queueIds: Record<string, string[]> = {
+    report: ["22", "23"],
+    appeal: ["24"],
+    merchant_verification: ["25"],
+    review_comment: ["26"],
+  };
+  return createServer(async (request, response) => {
     const [path = "", query] = (request.url ?? "").split("?", 2);
     const route = routes.find(
       (entry) => entry.method === request.method && entry.path.test(path),
     );
     const name = request.headers["x-mock-case"] ?? "success";
-    const fixture = typeof name === "string" && route?.cases.get(name);
+    const moderator =
+      name === "moderator-one" ? "31" : name === "moderator-two" ? "32" : null;
+    const fixture =
+      typeof name === "string" &&
+      route?.cases.get(moderator ? "success" : name);
+    if (moderator && route && fixture) {
+      const send = (status: number, body?: unknown) => {
+        response.writeHead(status, {
+          ...fixture.headers,
+          "Cache-Control": "no-store",
+        });
+        response.end(status === 204 ? undefined : JSON.stringify(body));
+      };
+      const user = { id: moderator, role: "moderator", phone_verified: true };
+
+      if (route.operationId === "login") {
+        request.resume();
+        send(200, {
+          user,
+          token_type: "bearer",
+          access_token: mockToken(900),
+          refresh_token: mockToken(1209600),
+        });
+        return;
+      }
+      if (route.operationId === "me") {
+        request.resume();
+        send(200, user);
+        return;
+      }
+      if (route.operationId === "queueCounts") {
+        request.resume();
+        send(200, {
+          counts: Object.entries(queueIds).map(([kind, ids]) => ({
+            kind,
+            available: ids.filter((id) => !claims.has(id)).length,
+          })),
+        });
+        return;
+      }
+      if (route.operationId === "claimQueue") {
+        try {
+          const body = await requestBody(request);
+          const kind = String(body["kind"]);
+          const ids = Object.hasOwn(queueIds, kind)
+            ? queueIds[kind]
+            : undefined;
+          const id = ids?.find((item) => !claims.has(item));
+          if (!id) {
+            send(204);
+            return;
+          }
+          const token = randomUUID();
+          claims.set(id, { moderator, token });
+          send(200, {
+            ...route.cases.get(
+              kind === "report" ? "success" : "success_" + kind,
+            )?.body,
+            kind,
+            id,
+            claim_token: token,
+            claim_expires_at: new Date(Date.now() + 15 * 60_000).toISOString(),
+            summary: "Synthetic " + kind.replaceAll("_", " ") + " " + id,
+          });
+        } catch {
+          send(400, {
+            error: {
+              code: "validation_error",
+              message: "Invalid mock request",
+              request_id: "mock-claim",
+            },
+          });
+        }
+        return;
+      }
+      if (
+        route.operationId === "releaseQueue" ||
+        [
+          "decideReport",
+          "decideAppeal",
+          "decideMerchantVerification",
+          "decideReview",
+        ].includes(route.operationId)
+      ) {
+        try {
+          const body = await requestBody(request);
+          const id =
+            route.operationId === "releaseQueue"
+              ? String(body["id"])
+              : path.split("/").at(-2)!;
+          if (
+            claims.get(id)?.moderator !== moderator ||
+            claims.get(id)?.token !== body["claim_token"]
+          ) {
+            send(409, {
+              error: {
+                code: "claim_conflict",
+                message: "Claim no longer available",
+                request_id: "mock-conflict",
+              },
+            });
+            return;
+          }
+          claims.delete(id);
+          send(204);
+        } catch {
+          send(400, {
+            error: {
+              code: "validation_error",
+              message: "Invalid mock request",
+              request_id: "mock-release",
+            },
+          });
+        }
+        return;
+      }
+    }
+    request.resume();
     if (!fixture) {
       response.writeHead(404).end();
       return;
@@ -73,7 +206,10 @@ export function createMockApi() {
     if (body?.error) {
       payload = { error: { ...body.error, request_id: id } };
     } else if (route?.operationId === "listTags" && kind && body?.items) {
-      payload = { ...body, items: body.items.filter((tag) => tag.kind === kind) };
+      payload = {
+        ...body,
+        items: body.items.filter((tag) => tag.kind === kind),
+      };
     }
     const session =
       status < 300 &&

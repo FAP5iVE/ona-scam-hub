@@ -95,3 +95,9 @@ The shell starts with visitor links. Nav accepts a role for the account, merchan
 | `account/MyReports.tsx` MyReports | Show the caller's masked records and confirm a retraction. | Reuses MaskedValue, Badge and LoadMore. Failed retraction restores the row while the same session remains active. |
 | `appeal/AppealForm.tsx` AppealForm | Request phone proof, enter code and private reason, then receive an appeal receipt. | Follows VerifyPhoneForm; reuses FormField, Input, Textarea, Button and Alert. |
 | `appeal/MyAppeals.tsx` MyAppeals | Show masked own appeal history and confirm a withdrawal. | Follows MyReports; reuses MaskedValue, Badge, Button, LoadMore and Alert. |
+
+
+| Component | Use and props | Behavior and tokens |
+| --- | --- | --- |
+| `moderation/ModerationQueue.tsx` ModerationQueue | Staff queue counts, polling, claim, expiry and release. | Follows MyReports, uses FormField, Select, Button, Alert and Skeleton. Keeps claim details out of cached query data. |
+| `moderation/ClaimPanel.tsx` ClaimPanel and DecisionForm | Review a kind-specific private case and record a decision with a private note. | Follows ReportForm, reuses Button, FormField, Textarea and Alert; native radio controls; private details and claim token remain in ephemeral component state. |

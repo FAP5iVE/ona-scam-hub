@@ -15616,11 +15616,15 @@
           },
           "id": {
             "$ref": "#/components/schemas/Id"
+          },
+          "claim_token": {
+            "$ref": "#/components/schemas/ClaimToken"
           }
         },
         "required": [
           "kind",
-          "id"
+          "id",
+          "claim_token"
         ]
       },
       "QueueClaim": {
@@ -15639,13 +15643,87 @@
           "summary": {
             "type": "string",
             "minLength": 1
+          },
+          "claim_token": {
+            "$ref": "#/components/schemas/ClaimToken"
+          },
+          "details": {
+            "$ref": "#/components/schemas/ClaimDetails"
           }
         },
         "required": [
           "kind",
           "id",
           "claim_expires_at",
-          "summary"
+          "summary",
+          "claim_token",
+          "details"
+        ],
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "kind": {
+                  "const": "report"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "details": {
+                  "$ref": "#/components/schemas/ReportClaimDetails"
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "kind": {
+                  "const": "appeal"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "details": {
+                  "$ref": "#/components/schemas/AppealClaimDetails"
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "kind": {
+                  "const": "merchant_verification"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "details": {
+                  "$ref": "#/components/schemas/VerificationClaimDetails"
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "kind": {
+                  "const": "review_comment"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "details": {
+                  "$ref": "#/components/schemas/CommentClaimDetails"
+                }
+              }
+            }
+          }
         ]
       },
       "DecisionNote": {
@@ -15667,11 +15745,15 @@
           },
           "note": {
             "$ref": "#/components/schemas/DecisionNote"
+          },
+          "claim_token": {
+            "$ref": "#/components/schemas/ClaimToken"
           }
         },
         "required": [
           "decision",
-          "note"
+          "note",
+          "claim_token"
         ]
       },
       "Note": {
@@ -16169,6 +16251,195 @@
         },
         "required": [
           "error"
+        ]
+      },
+      "ReportClaimDetails": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "report"
+          },
+          "identifier_id": {
+            "$ref": "#/components/schemas/Id"
+          },
+          "identifier_type": {
+            "$ref": "#/components/schemas/IdentifierType"
+          },
+          "identifier_value": {
+            "type": "string"
+          },
+          "channel": {
+            "$ref": "#/components/schemas/ReportChannel"
+          },
+          "tag_labels": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "brand": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "created_at": {
+            "$ref": "#/components/schemas/Timestamp"
+          }
+        },
+        "required": [
+          "kind",
+          "identifier_id",
+          "identifier_type",
+          "identifier_value",
+          "channel",
+          "tag_labels",
+          "description",
+          "brand",
+          "created_at"
+        ]
+      },
+      "AppealClaimDetails": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "appeal"
+          },
+          "identifier_id": {
+            "$ref": "#/components/schemas/Id"
+          },
+          "identifier_type": {
+            "$ref": "#/components/schemas/IdentifierType"
+          },
+          "identifier_value": {
+            "type": "string"
+          },
+          "prior_status": {
+            "type": "string",
+            "enum": [
+              "UNKNOWN",
+              "PENDING_REVIEW",
+              "HIGH_RISK",
+              "DELISTED"
+            ]
+          },
+          "reason": {
+            "type": "string"
+          },
+          "created_at": {
+            "$ref": "#/components/schemas/Timestamp"
+          }
+        },
+        "required": [
+          "kind",
+          "identifier_id",
+          "identifier_type",
+          "identifier_value",
+          "prior_status",
+          "reason",
+          "created_at"
+        ]
+      },
+      "VerificationClaimDetails": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "merchant_verification"
+          },
+          "merchant_slug": {
+            "type": "string"
+          },
+          "merchant_name": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          },
+          "submitted_at": {
+            "$ref": "#/components/schemas/Timestamp"
+          }
+        },
+        "required": [
+          "kind",
+          "merchant_slug",
+          "merchant_name",
+          "note",
+          "submitted_at"
+        ]
+      },
+      "CommentClaimDetails": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "review_comment"
+          },
+          "merchant_slug": {
+            "type": "string"
+          },
+          "merchant_name": {
+            "type": "string"
+          },
+          "rating": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 5
+          },
+          "tag_labels": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "comment": {
+            "type": "string"
+          },
+          "created_at": {
+            "$ref": "#/components/schemas/Timestamp"
+          }
+        },
+        "required": [
+          "kind",
+          "merchant_slug",
+          "merchant_name",
+          "rating",
+          "tag_labels",
+          "comment",
+          "created_at"
+        ]
+      },
+      "ClaimToken": {
+        "type": "string",
+        "format": "uuid",
+        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+      },
+      "ClaimDetails": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/ReportClaimDetails"
+          },
+          {
+            "$ref": "#/components/schemas/AppealClaimDetails"
+          },
+          {
+            "$ref": "#/components/schemas/VerificationClaimDetails"
+          },
+          {
+            "$ref": "#/components/schemas/CommentClaimDetails"
+          }
         ]
       }
     }

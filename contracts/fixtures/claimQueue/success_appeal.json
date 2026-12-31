@@ -1,0 +1,24 @@
+{
+  "status": 200,
+  "headers": {
+    "X-Request-ID": "mock-claimQueue-success_appeal",
+    "Cache-Control": "no-store",
+    "Content-Type": "application/json"
+  },
+  "body": {
+    "kind": "appeal",
+    "id": "22",
+    "claim_expires_at": "2026-12-20T09:15:00Z",
+    "summary": "An appeal is ready for review.",
+    "claim_token": "00000000-0000-4000-8000-000000000001",
+    "details": {
+      "kind": "appeal",
+      "identifier_id": "11",
+      "identifier_type": "phone",
+      "identifier_value": "+265000000001",
+      "prior_status": "HIGH_RISK",
+      "reason": "Synthetic appeal reason",
+      "created_at": "2026-12-20T09:00:00Z"
+    }
+  }
+}

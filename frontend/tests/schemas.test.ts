@@ -43,6 +43,7 @@ const identifier = { type: "phone", value: phone };
 const code = "012345";
 const note = "Synthetic check";
 const slug = "demo-shop";
+const claim_token = "00000000-0000-4000-8000-000000000001";
 const requests: [string, z.ZodType, object, object][] = [
   [
     "path ID",
@@ -94,15 +95,15 @@ const requests: [string, z.ZodType, object, object][] = [
   [
     "release",
     QueueReleaseRequest,
-    { kind: "report", id: "1" },
-    { kind: "report", id: 1 },
+    { kind: "report", id: "1", claim_token },
+    { kind: "report", id: 1, claim_token },
   ],
   ["note", Note, { note }, { note: "x".repeat(1001) }],
   [
     "decision",
     Decision,
-    { note, decision: "accept" },
-    { note, decision: "maybe" },
+    { note, decision: "accept", claim_token },
+    { note, decision: "maybe", claim_token },
   ],
   ["role", ChangeRole, { role: "reporter" }, { role: "public" }],
   [
