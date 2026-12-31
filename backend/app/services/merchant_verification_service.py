@@ -35,4 +35,4 @@ async def decide_verification(
         "merchant_verification", verification_id, actor_id, claim_token, decision, note
     )
     if decision == "accept":
-        await verifications.approve(merchant.id)
+        await MerchantsRepository(connection).recompute_badge(merchant.id, approve_business=True)

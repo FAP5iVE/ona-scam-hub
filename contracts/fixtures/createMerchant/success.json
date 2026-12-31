@@ -9,6 +9,7 @@
     "slug": "example-retailer",
     "name": "Example Retailer",
     "badge": "none",
-    "description": "A synthetic merchant profile."
+    "description": "A synthetic merchant profile.",
+    "verification_status": "unverified"
   }
 }

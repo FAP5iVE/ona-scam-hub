@@ -9104,7 +9104,7 @@
         ],
         "responses": {
           "201": {
-            "description": "201 Merchant",
+            "description": "201 MerchantSelf",
             "headers": {
               "X-Request-ID": {
                 "required": true,
@@ -9124,7 +9124,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Merchant"
+                  "$ref": "#/components/schemas/MerchantSelf"
                 }
               }
             }
@@ -9482,7 +9482,7 @@
         ],
         "responses": {
           "200": {
-            "description": "200 Merchant",
+            "description": "200 MerchantSelf",
             "headers": {
               "X-Request-ID": {
                 "required": true,
@@ -9502,7 +9502,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Merchant"
+                  "$ref": "#/components/schemas/MerchantSelf"
                 }
               }
             }
@@ -9804,7 +9804,7 @@
         ],
         "responses": {
           "200": {
-            "description": "200 Merchant",
+            "description": "200 MerchantSelf",
             "headers": {
               "X-Request-ID": {
                 "required": true,
@@ -9824,7 +9824,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Merchant"
+                  "$ref": "#/components/schemas/MerchantSelf"
                 }
               }
             }
@@ -10606,7 +10606,7 @@
         ],
         "responses": {
           "200": {
-            "description": "200 Merchant",
+            "description": "200 MerchantSelf",
             "headers": {
               "X-Request-ID": {
                 "required": true,
@@ -10626,7 +10626,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Merchant"
+                  "$ref": "#/components/schemas/MerchantSelf"
                 }
               }
             }
@@ -15940,12 +15940,16 @@
           },
           "phone_status": {
             "$ref": "#/components/schemas/PublicStatus"
+          },
+          "rating_summary": {
+            "$ref": "#/components/schemas/RatingSummary"
           }
         },
         "required": [
           "slug",
           "name",
-          "badge"
+          "badge",
+          "rating_summary"
         ]
       },
       "ReviewCreate": {
@@ -16440,6 +16444,74 @@
           {
             "$ref": "#/components/schemas/CommentClaimDetails"
           }
+        ]
+      },
+      "MerchantSelf": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "slug": {
+            "$ref": "#/components/schemas/Slug"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120,
+            "pattern": "\\S"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "badge": {
+            "type": "string",
+            "enum": [
+              "none",
+              "phone_verified",
+              "business_verified",
+              "trusted"
+            ]
+          },
+          "phone_status": {
+            "$ref": "#/components/schemas/PublicStatus"
+          },
+          "verification_status": {
+            "type": "string",
+            "enum": [
+              "unverified",
+              "pending",
+              "accepted",
+              "rejected"
+            ]
+          }
+        },
+        "required": [
+          "slug",
+          "name",
+          "badge",
+          "verification_status"
+        ]
+      },
+      "RatingSummary": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "review_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "average_rating": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 1,
+            "maximum": 5
+          }
+        },
+        "required": [
+          "review_count",
+          "average_rating"
         ]
       }
     }

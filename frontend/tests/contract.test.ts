@@ -14,7 +14,7 @@ import {
   TagList,
 } from "@/lib/schemas/common";
 import { FlagPage, LookupResponse } from "@/lib/schemas/identifier";
-import { Merchant } from "@/lib/schemas/merchant";
+import { Merchant, MerchantSelf } from "@/lib/schemas/merchant";
 import {
   Analytics,
   AuditPage,
@@ -41,6 +41,7 @@ const schemas: Record<string, z.ZodType> = {
   Appeal,
   AppealPage,
   Merchant,
+  MerchantSelf,
   Pending,
   Review,
   ReviewPage,

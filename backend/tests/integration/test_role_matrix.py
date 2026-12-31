@@ -125,7 +125,9 @@ async def _operation_body(
         }
     if operation == "submitMerchantVerification":
         return {"note": "Synthetic business verification"}
-    if operation in {"decideReport", "decideAppeal", "decideMerchantVerification"}:
+    if operation == "replyReview":
+        return {"text": "Synthetic reply"}
+    if operation in {"decideReport", "decideAppeal", "decideMerchantVerification", "decideReview"}:
         return {
             "decision": "accept",
             "note": "Synthetic matrix decision",
@@ -228,6 +230,18 @@ async def test_each_implemented_operation_enforces_its_contract_role_matrix(
 
     async with app.router.lifespan_context(app):
         accounts = await _make_accounts(app.state.database)
+        async with app.state.database.transaction() as connection:
+            await connection.execute(
+                """
+                WITH owner AS (
+                    INSERT INTO public.users (role, phone_normalized, password_hash)
+                    VALUES ('merchant', '+265000000897', 'synthetic-disabled')
+                    RETURNING id
+                )
+                INSERT INTO public.merchants (owner_id, slug, name)
+                SELECT id, 'matrix-other-shop', 'Synthetic other shop' FROM owner
+                """
+            )
         async with httpx.AsyncClient(
             transport=httpx.ASGITransport(app=app), base_url="http://example.test"
         ) as client:
@@ -267,6 +281,38 @@ async def test_each_implemented_operation_enforces_its_contract_role_matrix(
                             )
                     if operation_id == "readMerchant":
                         destination = path.replace("{slug}", "matrix-merchant")
+                    if operation_id == "createReview":
+                        slug = (
+                            "matrix-other-shop" if role is UserRole.MERCHANT else "matrix-merchant"
+                        )
+                        destination = path.replace("{slug}", slug)
+                        review_tags = await client.get(f"{_PREFIX}/tags", params={"kind": "review"})
+                        body = {
+                            "rating": 4,
+                            "tag_ids": [review_tags.json()["items"][0]["id"]],
+                            "comment": "Synthetic review comment",
+                        }
+                    if operation_id == "listReviews":
+                        destination = path.replace("{slug}", "matrix-merchant")
+                    if operation_id == "replyReview":
+                        review_id = "1"
+                        if allowed:
+                            page = await client.get(f"{_PREFIX}/merchants/matrix-merchant/reviews")
+                            assert page.status_code == 200
+                            review_id = page.json()["items"][0]["id"]
+                        destination = path.replace("{id}", review_id)
+                    if operation_id == "decideReview":
+                        destination = path.replace("{id}", "1")
+                        if allowed:
+                            claim = await client.post(
+                                f"{_PREFIX}/mod/queue/claim",
+                                headers=headers,
+                                json={"kind": "review_comment"},
+                            )
+                            assert claim.status_code == 200
+                            destination = path.replace("{id}", claim.json()["id"])
+                            assert body is not None
+                            body["claim_token"] = claim.json()["claim_token"]
                     if operation_id == "createReport":
                         body = await _report_fixture(client, headers, sequence)
                     if operation_id == "retractReport":

@@ -111,6 +111,9 @@ async def test_verification_reject_retry_accept_is_atomic_and_preserves_phone_ri
             "UPDATE public.identifiers SET status = 'HIGH_RISK', report_count = 3"
         )
     assert (await _submit(client, owner)).status_code == 202
+    assert (await client.get(f"{_ROOT}/me", headers=owner)).json()[
+        "verification_status"
+    ] == "pending"
     counts = (await client.get(f"{_MOD}/queue/counts", headers=moderator)).json()["counts"]
     assert (
         next(count["available"] for count in counts if count["kind"] == "merchant_verification")
@@ -129,7 +132,9 @@ async def test_verification_reject_retry_accept_is_atomic_and_preserves_phone_ri
     )
     _error(await _decide(client, moderator, {**first, "id": "999999"}, "accept"), 404, "not_found")
     assert (await _decide(client, moderator, first, "reject")).status_code == 204
-    assert (await client.get(f"{_ROOT}/me", headers=owner)).json()["badge"] == "phone_verified"
+    owner_profile = (await client.get(f"{_ROOT}/me", headers=owner)).json()
+    assert owner_profile["badge"] == "phone_verified"
+    assert owner_profile["verification_status"] == "rejected"
     assert (await _submit(client, owner)).status_code == 202
     second = await _claim(client, admin)
     assert second["id"] != first["id"]
@@ -139,11 +144,15 @@ async def test_verification_reject_retry_accept_is_atomic_and_preserves_phone_ri
     assert accepted.status_code == 204
     assert accepted.headers["Cache-Control"] == "no-store"
     assert accepted.content == b""
+    assert (await client.get(f"{_ROOT}/me", headers=owner)).json()[
+        "verification_status"
+    ] == "accepted"
     assert (await client.get(f"{_ROOT}/synthetic-shop")).json() == {
         "slug": "synthetic-shop",
         "name": "Synthetic shop",
         "badge": "business_verified",
         "phone_status": "HIGH_RISK",
+        "rating_summary": {"review_count": 0, "average_rating": None},
     }
     _error(await _submit(client, owner), 403, "forbidden")
     async with pool.connection() as connection:

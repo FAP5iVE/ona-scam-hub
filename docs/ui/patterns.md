@@ -120,3 +120,14 @@ Reference: the account page for protected forms and the feed page for loading an
 | `admin/AdminFeedback.tsx` AdminError, AdminWaiting | Pass a failure and optional retry countdown or render while waiting | Safe error code wording, validated request ID, server-supplied retry interval, and the pinned wake notice. Reuses Alert, Spinner and Skeleton. |
 
 No existing table or role-change confirmation pattern covered administration, so these components keep the data-specific layout separate and reuse the shared fields, actions and feedback primitives.
+
+## Merchant setup and verification
+
+| Component | Use and props | Behavior and tokens |
+| --- | --- | --- |
+| `merchant/MerchantWorkspace.tsx` MerchantWorkspace | Onboarding, dashboard and verification pages. Pass view. | Chooses the next step from private profile data; keeps OTP and note out of caches and URLs. Uses the account form and phone verification pages as references. |
+| `merchant/ProfileForm.tsx` ProfileForm | Create or patch a profile; pass optional profile and onSaved. | Uses FormField, Input, Textarea, Alert and Button. Highlights invalid fields and slug conflicts; preserves edits for retry. |
+| `merchant/MerchantPhoneForm.tsx` MerchantPhoneForm | Request or confirm a business phone code; pass onVerified. | Uses the same OTP fields and feedback as the account phone page. Resend starts with the phone field and clears old code. |
+| `merchant/VerificationForm.tsx` VerificationForm | Request business review; pass onSubmitted. | Uses FormField, Textarea, Alert and Button. Note stays in component state. |
+| `merchant/MerchantFeedback.tsx` MerchantWaiting, MerchantFailure | Waiting and API error states. | Reuse Spinner, Skeleton and Alert. Shows safe request reference and retry timing. |
+| `merchant/MerchantStatus.tsx` BadgeLabel, MerchantPhoneStatus | Verification badge and independent phone warning. | Reuses Badge and status banner tokens. Neither a badge nor review suppresses the pinned phone wording or caution. |

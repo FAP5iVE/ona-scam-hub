@@ -43,13 +43,3 @@ class MerchantVerificationsRepository(BaseRepository[VerificationMerchant]):
             """,
             {"verification_id": verification_id},
         )
-
-    async def approve(self, merchant_id: int) -> None:
-        await self._connection.execute(
-            """
-            UPDATE public.merchants SET verification_status = 'verified',
-                badge = CASE WHEN badge = 'trusted' THEN badge ELSE 'business_verified' END
-            WHERE id = %(merchant_id)s
-            """,
-            {"merchant_id": merchant_id},
-        )

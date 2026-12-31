@@ -91,11 +91,11 @@ Claim details are strict staff-only objects, discriminated by `kind` matching th
 
 | Operation ID | Method and path | Access / limit group | Success | Additional errors |
 | --- | --- | --- | --- | --- |
-| createMerchant | POST `/merchants` | M / merchant_write | 201 Merchant | `unverified_phone`, `slug_taken`, `conflict`, `rate_limited` |
-| myMerchant | GET `/merchants/me` | M / reads | 200 Merchant | `not_found`, `rate_limited` |
-| updateMerchant | PATCH `/merchants/me` | M / merchant_write | 200 Merchant | `not_found`, `slug_taken`, `rate_limited` |
+| createMerchant | POST `/merchants` | M / merchant_write | 201 MerchantSelf | `unverified_phone`, `slug_taken`, `conflict`, `rate_limited` |
+| myMerchant | GET `/merchants/me` | M / reads | 200 MerchantSelf | `not_found`, `rate_limited` |
+| updateMerchant | PATCH `/merchants/me` | M / merchant_write | 200 MerchantSelf | `not_found`, `slug_taken`, `rate_limited` |
 | requestMerchantOtp | POST `/merchants/me/phone/otp/request` | M / otp | 202 `{status: "accepted"}` | `not_found`, `rate_limited` |
-| verifyMerchantPhone | POST `/merchants/me/phone/otp/verify` | M / otp | 200 Merchant | `not_found`, `otp_wrong`, `otp_expired`, `otp_locked`, `conflict`, `rate_limited` |
+| verifyMerchantPhone | POST `/merchants/me/phone/otp/verify` | M / otp | 200 MerchantSelf | `not_found`, `otp_wrong`, `otp_expired`, `otp_locked`, `conflict`, `rate_limited` |
 | readMerchant | GET `/merchants/{slug}` | public / reads | 200 Merchant | `not_found`, `rate_limited` |
 | submitMerchantVerification | POST `/merchants/me/verification` | M / merchant_write | 202 `{status: "pending"}` | `not_found`, `verification_pending`, `rate_limited` |
 | decideMerchantVerification | POST `/mod/merchant-verifications/{id}/decision` | S, A / staff | 204 | `not_found`, `claim_conflict`, `rate_limited` |
@@ -107,7 +107,7 @@ Claim details are strict staff-only objects, discriminated by `kind` matching th
 | auditList | GET `/admin/audit` | A / staff | 200 Page of AuditEvent | `invalid_cursor`, `rate_limited` |
 | changeRole | POST `/admin/users/{id}/role` | A / staff | 200 User | `not_found`, `conflict`, `rate_limited` |
 
-Merchant create takes `{slug, name, description?}`; patch accepts at least one of those fields. Slug is 3–48 lowercase ASCII letters, digits and interior single hyphens, not `me`; name is nonblank up to 120 characters, description up to 500. Phone OTP request takes `{phone}`; verify takes `{code}` against the pending merchant-specific claim. Verification accepts `{note: string}` (same length as a decision note). `Merchant`: `{slug, name, description?: string, badge: "none" | "phone_verified" | "business_verified" | "trusted", phone_status?: PublicStatus}`. Never return the phone, its lookup key, or private verification material.
+Merchant create takes `{slug, name, description?}`; patch accepts at least one of those fields. Slug is 3–48 lowercase ASCII letters, digits and interior single hyphens, not `me`; name is nonblank up to 120 characters, description up to 500. Phone OTP request takes `{phone}`; verify takes `{code}` against the pending merchant-specific claim. Verification accepts `{note: string}` (same length as a decision note). `Merchant`: `{slug, name, description?: string, badge: "none" | "phone_verified" | "business_verified" | "trusted", phone_status?: PublicStatus}`. Public `Merchant` also includes `rating_summary: {review_count: integer, average_rating: number | null}`. Count all published reviews, round the average to two decimal places, and return null if the count is zero. Private `MerchantSelf` has the same base profile fields with `verification_status: "unverified" | "pending" | "accepted" | "rejected"` instead of the rating summary. Trusted requires business verification and at least five published reviews with an unrounded average of at least 4.5. Never return the phone, its lookup key, or private verification material.
 
 Review create takes `{rating: integer, tag_ids: id[], comment?: string}`, with rating 1–5 and at least one distinct review tag. Replies take `{text: string}` (1–280 characters). `Review`: `{id, rating, tags: Tag[], created_at, comment?: string, reply?: string}`. Return only approved public comment/reply text. `Analytics`: `{reports: integer, high_risk: integer, open_appeals: integer, merchants: integer}`. `AuditEvent`: `{id, actor_id: id | null, action: string, target_type: string, target_id: id, occurred_at, request_id: string | null}`; allowed filters: `action`, `target_type`, `actor_id`. Role change takes `{role: "reporter" | "merchant" | "moderator" | "admin"}` and must not remove the last active admin.
 

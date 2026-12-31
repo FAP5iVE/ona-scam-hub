@@ -57,6 +57,7 @@ export type SlugPath = z.infer<typeof merchant.SlugPath>;
 export type MerchantCreate = z.infer<typeof merchant.MerchantCreate>;
 export type MerchantUpdate = z.infer<typeof merchant.MerchantUpdate>;
 export type Merchant = z.infer<typeof merchant.Merchant>;
+export type MerchantSelf = z.infer<typeof merchant.MerchantSelf>;
 
 export type ReviewCreate = z.infer<typeof review.ReviewCreate>;
 export type ReviewReply = z.infer<typeof review.ReviewReply>;

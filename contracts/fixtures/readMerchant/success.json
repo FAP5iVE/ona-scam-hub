@@ -9,6 +9,10 @@
     "name": "Example Retailer",
     "badge": "phone_verified",
     "description": "A synthetic merchant profile.",
-    "phone_status": "UNKNOWN"
+    "phone_status": "UNKNOWN",
+    "rating_summary": {
+      "review_count": 3,
+      "average_rating": 4.33
+    }
   }
 }

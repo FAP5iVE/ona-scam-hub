@@ -11,6 +11,7 @@ from app.api.routers import (
     moderation,
     references,
     reports,
+    reviews,
 )
 
 api_router = APIRouter()
@@ -25,3 +26,4 @@ api_router.include_router(merchants.router)
 api_router.include_router(moderation.router)
 api_router.include_router(appeals.router)
 api_router.include_router(merchants.verification_router)
+api_router.include_router(reviews.router)

@@ -54,6 +54,14 @@ QUEUE_KINDS: dict[QueueKind, QueueSpec] = {
                      WHERE merchant.id = queue.merchant_id)"""),
         "A merchant verification is ready for review.",
     ),
+    "review_comment": QueueSpec(
+        "reviews",
+        "comment_status",
+        "pending",
+        "created_at",
+        sql.SQL("queue.reviewer_id"),
+        "A review comment is ready for review.",
+    ),
 }
 
 

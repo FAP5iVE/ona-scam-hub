@@ -10,6 +10,7 @@
     "name": "Example Retailer",
     "badge": "phone_verified",
     "description": "A synthetic merchant profile.",
-    "phone_status": "UNKNOWN"
+    "phone_status": "UNKNOWN",
+    "verification_status": "unverified"
   }
 }

@@ -24,6 +24,7 @@ _REPORTER = "+265000000903"
 _PROOF_PHONE = "+265000000904"
 _OTHER_PROOF = "+265000000905"
 _CREATE = {"slug": "synthetic-shop", "name": "Synthetic shop"}
+_EMPTY_RATINGS = {"review_count": 0, "average_rating": None}
 
 
 class _CaptureSender(OtpSender):
@@ -106,11 +107,13 @@ async def test_create_read_and_update_merchant(merchant_api, database_settings: 
     _error(await client.get(f"{_ROOT}/me", headers=headers), 404, "not_found")
     _error(await client.get(f"{_ROOT}/unknown-shop"), 404, "not_found")
     first = await _create(client, headers)
-    assert first == {**_CREATE, "badge": "none"}
-    for path, access in [(f"{_ROOT}/me", headers), (f"{_ROOT}/synthetic-shop", {})]:
-        response = await client.get(path, headers=access)
-        assert response.status_code == 200
-        assert response.json() == first
+    assert first == {**_CREATE, "badge": "none", "verification_status": "unverified"}
+    assert (await client.get(f"{_ROOT}/me", headers=headers)).json() == first
+    assert (await client.get(f"{_ROOT}/synthetic-shop")).json() == {
+        **_CREATE,
+        "badge": "none",
+        "rating_summary": _EMPTY_RATINGS,
+    }
     updated = await client.patch(
         f"{_ROOT}/me", headers=headers, json={"slug": "new-shop", "description": "Synthetic goods"}
     )
@@ -118,7 +121,13 @@ async def test_create_read_and_update_merchant(merchant_api, database_settings: 
     assert updated.headers["Cache-Control"] == "no-store"
     assert updated.json() == {**first, "slug": "new-shop", "description": "Synthetic goods"}
     _error(await client.get(f"{_ROOT}/synthetic-shop"), 404, "not_found")
-    assert (await client.get(f"{_ROOT}/new-shop")).json() == updated.json()
+    assert (await client.get(f"{_ROOT}/new-shop")).json() == {
+        "slug": "new-shop",
+        "name": _CREATE["name"],
+        "description": "Synthetic goods",
+        "badge": "none",
+        "rating_summary": _EMPTY_RATINGS,
+    }
     _error(await client.patch(f"{_ROOT}/me", headers=headers, json={}), 422, "validation_error")
 
 
@@ -197,7 +206,12 @@ async def test_merchant_proof_is_scoped_and_single_use(
     )
     verified = await _verify(client, owner, "234567")
     assert verified.status_code == 200
-    assert verified.json() == {**_CREATE, "badge": "phone_verified", "phone_status": "UNKNOWN"}
+    assert verified.json() == {
+        **_CREATE,
+        "badge": "phone_verified",
+        "phone_status": "UNKNOWN",
+        "verification_status": "unverified",
+    }
     _error(await _verify(client, owner, "234567"), 422, "otp_wrong")
     async with pool.connection() as connection:
         proof = await connection.execute(
@@ -277,9 +291,10 @@ async def test_merchant_proof_excludes_owner_report_but_keeps_independent_warnin
     assert verified.status_code == 200
     expected_status = "HIGH_RISK" if independent_count == 3 else "PENDING_REVIEW"
     expected = {**_CREATE, "badge": "phone_verified", "phone_status": expected_status}
-    assert verified.json() == expected
+    assert verified.json() == {**expected, "verification_status": "unverified"}
     public = await client.get(f"{_ROOT}/synthetic-shop")
-    assert public.json() == expected
+    expected_public = {**expected, "rating_summary": _EMPTY_RATINGS}
+    assert public.json() == expected_public
     assert _PROOF_PHONE not in public.text
     lookup = await client.post("/api/v1/lookup", json=report_body["identifier"])
     assert lookup.json()["status"] == expected_status
@@ -289,7 +304,7 @@ async def test_merchant_proof_excludes_owner_report_but_keeps_independent_warnin
         assert "report_count" not in lookup.json()
     await _request(client, headers, _OTHER_PROOF)
     _error(await _verify(client, headers, sender.deliveries[-1][1]), 409, "conflict")
-    assert (await client.get(f"{_ROOT}/synthetic-shop")).json() == expected
+    assert (await client.get(f"{_ROOT}/synthetic-shop")).json() == expected_public
     async with pool.connection() as connection:
         cursor = await connection.execute(
             """
@@ -361,6 +376,7 @@ async def test_existing_pending_claim_verified_then_same_phone_reproof_preserves
         **_CREATE,
         "badge": "business_verified",
         "phone_status": "UNKNOWN",
+        "verification_status": "accepted",
     }
     async with pool.connection() as connection:
         claims = await connection.execute(

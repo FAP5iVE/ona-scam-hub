@@ -14,6 +14,7 @@ from app.schemas.common import Id
 from app.schemas.merchants import (
     Merchant,
     MerchantCreate,
+    MerchantSelf,
     MerchantUpdate,
     Slug,
     VerificationPending,
@@ -43,7 +44,7 @@ async def create_merchant(
     response: Response,
     connection: Transaction,
     account: MerchantWriter,
-) -> Merchant:
+) -> MerchantSelf:
     response.headers["Cache-Control"] = "no-store"
     return await merchant_service.create_merchant(connection, account, request_body)
 
@@ -56,7 +57,7 @@ async def create_merchant(
 )
 async def my_merchant(
     response: Response, connection: Transaction, account: MerchantUser
-) -> Merchant:
+) -> MerchantSelf:
     response.headers["Cache-Control"] = "no-store"
     return await merchant_service.my_merchant(connection, account.id)
 
@@ -72,7 +73,7 @@ async def update_merchant(
     response: Response,
     connection: Transaction,
     account: MerchantWriter,
-) -> Merchant:
+) -> MerchantSelf:
     response.headers["Cache-Control"] = "no-store"
     return await merchant_service.update_merchant(connection, account.id, request_body)
 
@@ -105,7 +106,7 @@ async def request_merchant_otp(
 @router.post(
     "/me/phone/otp/verify",
     operation_id="verifyMerchantPhone",
-    response_model=Merchant,
+    response_model=MerchantSelf,
     responses=responses_for(200, 401, 403, 404, 409, 422, 429, no_store=True),
     openapi_extra={"x-roles": ["merchant"], "x-rate-limit-group": "otp"},
 )
@@ -116,7 +117,7 @@ async def verify_merchant_phone(
     connection: Transaction,
     settings: AppSettings,
     account: MerchantWriter,
-) -> Merchant | JSONResponse:
+) -> MerchantSelf | JSONResponse:
     proof = await merchant_service.verify_merchant_phone(
         connection, account.id, request_body.code, settings
     )

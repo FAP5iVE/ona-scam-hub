@@ -34,12 +34,25 @@ class MerchantUpdate(StrictObject):
         return self
 
 
-class Merchant(StrictObject):
+class MerchantProfile(StrictObject):
     slug: Slug
     name: MerchantName
     description: MerchantDescription | MISSING = Field(default=MISSING, repr=False)
     badge: Badge
     phone_status: PublicStatus | MISSING = MISSING
+
+
+class RatingSummary(StrictObject):
+    review_count: Annotated[int, Field(ge=0)]
+    average_rating: Annotated[float, Field(ge=1, le=5)] | None
+
+
+class Merchant(MerchantProfile):
+    rating_summary: RatingSummary
+
+
+class MerchantSelf(MerchantProfile):
+    verification_status: Literal["unverified", "pending", "accepted", "rejected"]
 
 
 class VerificationPending(StrictObject):

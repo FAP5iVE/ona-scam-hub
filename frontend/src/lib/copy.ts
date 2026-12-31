@@ -460,3 +460,67 @@ export const adminCopy = {
   missingAccount: "We could not find that account.",
   invalidRequest: "Check your input and try again.",
 } as const;
+
+export const merchantCopy = {
+  profile: "Business profile",
+  stepProfile: "Step 1 of 3: Business profile",
+  stepPhone: "Step 2 of 3: Verify business phone",
+  stepVerification: "Step 3 of 3: Business verification",
+  name: "Business name",
+  slug: "Profile address",
+  slugHint:
+    "Use 3 to 48 lowercase letters, numbers and single hyphens. Do not use me.",
+  description: "Business description (optional)",
+  descriptionHint:
+    "Up to 500 characters. This appears on your public profile. Do not include personal information.",
+  nameError: "Enter a business name up to 120 characters.",
+  slugError: "Enter a valid profile address.",
+  descriptionError: "Use no more than 500 characters.",
+  invalidFields: "Check the highlighted fields and try again.",
+  create: "Create profile",
+  save: "Save profile",
+  saved: "Profile saved.",
+  publicPage: "View public profile",
+  slugTaken: "That profile address is already used. Choose another one.",
+  profileConflict: "A profile already exists. Open your dashboard to check it.",
+  accountPhone: "Verify your account phone before creating a merchant profile.",
+  noProfile: "You do not have a merchant profile yet. Create one to start.",
+  onboard: "Set up merchant profile",
+  dashboard: "View merchant dashboard",
+  verifyBusinessPhone: "Verify business phone",
+  phoneHint:
+    "Use the business phone number you can receive a code on. The number is not shown on your public profile.",
+  sendCode: "Send business code",
+  codeSent: "A verification code was sent. Enter the six-digit code.",
+  resendCode: "Request a new code",
+  enterPhoneAgain: "Enter a different phone number",
+  verifyCode: "Verify business code",
+  phoneVerified: "Business phone verified.",
+  phoneRequired:
+    "Verify your business phone before requesting business verification.",
+  phoneConflict:
+    "This phone cannot be verified for your profile. Check the number or contact support.",
+  verification: "Business verification",
+  verificationNote: "Verification note",
+  verificationHint:
+    "Explain what you want the reviewer to check. Use up to 1,000 characters and do not include personal information.",
+  verificationNoteError: "Enter a verification note up to 1,000 characters.",
+  submitVerification: "Request business verification",
+  verificationPending: "Your business verification is pending review.",
+  verificationRejected:
+    "Your business verification was not accepted. You may send a new request.",
+  verificationAccepted: "Your business verification was accepted.",
+  verificationNone: "You have not requested business verification.",
+  skipVerification: "Request verification later",
+  badge: {
+    none: "Not verified",
+    phone_verified: "Phone verified",
+    business_verified: "Business verified",
+    trusted: "Trusted merchant",
+  },
+  badgeCaution: "Verification does not change the warning for a phone number.",
+  reviewLink: "View verification status",
+  phoneStatus: "Business phone status",
+  missing: "Merchant profile not found. Open your dashboard to check it.",
+  retry: "Try again",
+} as const;
