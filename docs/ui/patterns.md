@@ -93,3 +93,5 @@ The shell starts with visitor links. Nav accepts a role for the account, merchan
 | `report/TagPicker.tsx` TagPicker | Choose one or more tags from the active scam vocabulary. | Uses native checkboxes inside a fieldset with a legend. Space toggles the focused tag. |
 | `report/ChannelSelect.tsx` ChannelSelect | Choose the contact channel. | Uses the shared Select and associates validation copy with the field. |
 | `account/MyReports.tsx` MyReports | Show the caller's masked records and confirm a retraction. | Reuses MaskedValue, Badge and LoadMore. Failed retraction restores the row while the same session remains active. |
+| `appeal/AppealForm.tsx` AppealForm | Request phone proof, enter code and private reason, then receive an appeal receipt. | Follows VerifyPhoneForm; reuses FormField, Input, Textarea, Button and Alert. |
+| `appeal/MyAppeals.tsx` MyAppeals | Show masked own appeal history and confirm a withdrawal. | Follows MyReports; reuses MaskedValue, Badge, Button, LoadMore and Alert. |

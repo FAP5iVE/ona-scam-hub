@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { POST } from "@/app/api/proxy/[...path]/route";
-import { returnPath } from "@/lib/auth/routes";
+import { knownReturnPath, returnPath } from "@/lib/auth/routes";
 import { refreshSession } from "@/lib/auth/session";
 import { proxy } from "@/proxy";
 
@@ -73,6 +73,11 @@ it("redirects an anonymous account request and accepts only known role-appropria
   expect(returnPath("//example.test", "admin")).toBeUndefined();
   expect(returnPath("/account?private=synthetic", "reporter")).toBeUndefined();
   expect(returnPath("/account", "reporter")).toBe("/account");
+  expect(knownReturnPath("/appeal")).toBe(true);
+  expect(knownReturnPath("/appeal?phone=synthetic")).toBe(false);
+  expect(returnPath("/appeal", "reporter")).toBe("/appeal");
+  expect(returnPath("/appeal", "merchant")).toBe("/appeal");
+  expect(returnPath("/appeal", "moderator")).toBeUndefined();
 });
 
 it("bases navigation and the moderator guard on the backend's live role", async () => {

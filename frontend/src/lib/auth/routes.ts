@@ -21,8 +21,17 @@ export function rolesFor(path: string) {
     : undefined;
 }
 
+export function knownReturnPath(value: unknown): value is string {
+  return (
+    typeof value === "string" &&
+    (Boolean(rolesFor(value)) || value === "/appeal")
+  );
+}
+
 export function returnPath(value: unknown, role: AccountRole) {
-  return typeof value === "string" && rolesFor(value)?.includes(role)
+  return knownReturnPath(value) &&
+    (rolesFor(value)?.includes(role) ||
+      (value === "/appeal" && (role === "reporter" || role === "merchant")))
     ? value
     : undefined;
 }
