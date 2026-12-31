@@ -21,6 +21,8 @@ class MerchantOwnership:
     id: int
     identifier_id: int | None
     phone_verified: bool
+    business_verified: bool
+    active_phone_claim: bool
 
 
 @dataclass(frozen=True, slots=True)
@@ -95,8 +97,13 @@ class MerchantsRepository(BaseRepository[MerchantProfile]):
     async def lock_by_owner(self, owner_id: int) -> MerchantOwnership:
         return await self._ownership.execute_returning(
             """
-            SELECT id, identifier_id, phone_verified_at IS NOT NULL AS phone_verified
-            FROM public.merchants WHERE owner_id = %(owner_id)s FOR UPDATE
+            SELECT id, identifier_id, phone_verified_at IS NOT NULL AS phone_verified,
+                verification_status = 'verified' AS business_verified, EXISTS (
+                    SELECT 1 FROM public.identifier_claims AS claim
+                    WHERE claim.identifier_id = merchant.identifier_id
+                      AND claim.user_id = merchant.owner_id AND claim.status = 'verified'
+                ) AS active_phone_claim
+            FROM public.merchants AS merchant WHERE owner_id = %(owner_id)s FOR UPDATE
             """,
             {"owner_id": owner_id},
         )

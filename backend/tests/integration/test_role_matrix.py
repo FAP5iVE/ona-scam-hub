@@ -123,7 +123,9 @@ async def _operation_body(
                 else {}
             ),
         }
-    if operation in {"decideReport", "decideAppeal"}:
+    if operation == "submitMerchantVerification":
+        return {"note": "Synthetic business verification"}
+    if operation in {"decideReport", "decideAppeal", "decideMerchantVerification"}:
         return {
             "decision": "accept",
             "note": "Synthetic matrix decision",
@@ -371,6 +373,32 @@ async def test_each_implemented_operation_enforces_its_contract_role_matrix(
                                         assert body is not None
                                         body["claim_token"] = (await row.fetchone())[0]
                             destination = path.replace("{id}", appeal_id)
+                    if operation_id == "decideMerchantVerification":
+                        destination = path.replace("{id}", "1")
+                        assert body is not None
+                        body["decision"] = "reject"
+                        if allowed:
+                            queue = {"kind": "merchant_verification"}
+                            claim = await client.post(
+                                f"{_PREFIX}/mod/queue/claim", headers=headers, json=queue
+                            )
+                            if claim.status_code == 204:
+                                submitted = await client.post(
+                                    f"{_PREFIX}/merchants/me/verification",
+                                    headers=_headers(
+                                        accounts[UserRole.MERCHANT],
+                                        UserRole.MERCHANT,
+                                        database_settings,
+                                    ),
+                                    json={"note": "Synthetic business verification"},
+                                )
+                                assert submitted.status_code == 202
+                                claim = await client.post(
+                                    f"{_PREFIX}/mod/queue/claim", headers=headers, json=queue
+                                )
+                            assert claim.status_code == 200
+                            destination = path.replace("{id}", claim.json()["id"])
+                            body["claim_token"] = claim.json()["claim_token"]
                     if operation_id == "readEvidence":
                         destination = path.replace("{id}", "1")
                     response = await client.request(method, destination, headers=headers, json=body)

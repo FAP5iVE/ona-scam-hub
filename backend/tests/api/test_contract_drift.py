@@ -16,11 +16,9 @@ _PREFIX = "/api/v1"
 _PENDING_OPERATIONS = {
     "analyticsSummary",
     "createReview",
-    "decideMerchantVerification",
     "decideReview",
     "listReviews",
     "replyReview",
-    "submitMerchantVerification",
 }
 _ENDPOINTS = {
     (path, method): operation

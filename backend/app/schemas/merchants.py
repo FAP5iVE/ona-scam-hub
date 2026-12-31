@@ -40,3 +40,7 @@ class Merchant(StrictObject):
     description: MerchantDescription | MISSING = Field(default=MISSING, repr=False)
     badge: Badge
     phone_status: PublicStatus | MISSING = MISSING
+
+
+class VerificationPending(StrictObject):
+    status: Literal["pending"] = "pending"
