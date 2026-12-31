@@ -181,6 +181,9 @@ async def test_each_implemented_operation_enforces_its_contract_role_matrix(
                             assert report.status_code == 201
                             identifier = report.json()["id"]
                         destination = path.replace("{id}", identifier)
+                    if operation_id == "changeRole":
+                        destination = path.replace("{id}", str(accounts[UserRole.REPORTER]))
+                        body = {"role": "reporter"}
                     response = await client.request(method, destination, headers=headers, json=body)
                     case = (method, path, role, response.status_code)
                     if allowed:

@@ -2,6 +2,7 @@ from dataclasses import dataclass, field
 
 from psycopg import AsyncConnection
 
+from app.domain.enums import UserRole
 from app.repositories.base import BaseRepository
 
 
@@ -94,4 +95,31 @@ class UsersRepository(BaseRepository[Account]):
                       is_active, phone_normalized, password_hash
             """,
             {"id": user_id, "password_hash": password_hash},
+        )
+
+    async def lock_role_changes(self) -> None:
+        # All role mutations take the same lock before locking individual user rows.
+        await self._connection.execute(
+            "SELECT pg_advisory_xact_lock(%(namespace)s, %(resource)s)",
+            {"namespace": int.from_bytes(b"ona", "big"), "resource": 1},
+        )
+
+    async def active_admin_count(self) -> int:
+        cursor = await self._connection.execute(
+            "SELECT count(*) FROM public.users WHERE role = %(role)s AND is_active",
+            {"role": UserRole.ADMIN},
+        )
+        row = await cursor.fetchone()
+        assert row is not None
+        return int(row[0])
+
+    async def change_role(self, user_id: int, role: UserRole) -> Account:
+        return await self.execute_returning(
+            """
+            UPDATE public.users SET role = %(role)s
+            WHERE id = %(id)s
+            RETURNING id, role, phone_verified_at IS NOT NULL AS phone_verified,
+                      is_active, phone_normalized, password_hash
+            """,
+            {"id": user_id, "role": role},
         )

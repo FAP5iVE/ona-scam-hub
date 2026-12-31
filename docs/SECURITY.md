@@ -23,6 +23,12 @@ Registration proofs bind the account and its canonical phone to a single purpose
 - Unauthorized access to account or staff routes is limited by the API role and ownership checks, server-owned browser sessions, and origin validation for browser writes.
 - Public data disclosure is limited by strict response shapes, identifier masks, and restricted logging. Report spam is limited by verification, submission budgets, and eligibility rules for reports that affect risk status.
 
+## Administration
+
+The audit list returns only the event IDs, actor ID, operation, target metadata, UTC time and request ID. Filters are passed as SQL parameters; the signed page cursor binds to the operation and filters. Only active admins can read the list, and responses are not cached.
+
+Role changes serialize under a transaction-level advisory lock. The service rechecks the actor's current role after acquiring that lock, locks the target user, refuses to demote the final active admin, and lets the database audit trigger record the actor and request in the same transaction. A request to set the current role is a no-op. Retained history cannot be reassigned after a user has been deleted.
+
 ## Request limits
 
 The starting fixed windows come from DX-8. BA-04 applies them before route processing and returns a stable error with `Retry-After`. Counter keys represent a route group and a keyed subject. Logs omit the raw phone number, identifier, account key, and address. QA-08 tunes the limits using the planned release measurements.
@@ -35,6 +41,7 @@ The starting fixed windows come from DX-8. BA-04 applies them before route proce
 | Registration | 5 per hour per IP |
 | Report submission | 10 per hour per account, plus the report service's daily limit |
 | Reads | 120 per minute per IP |
+| Auth, merchant writes, staff | 120 per minute per IP in each group; 20 writes per minute per authenticated account in each group |
 
 A distributed or patient scraper can still obtain the public feed and query identifiers within its budgets. Only the public status and contract fields are exposed. The feed returns masks, and low-risk lookup responses omit tags, counts, and dates. Do not treat these ceilings as proof that enumeration is impossible.
 
