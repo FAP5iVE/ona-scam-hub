@@ -12,7 +12,7 @@ export const ReviewReply = z.strictObject({ text: textUpTo(280).regex(/\S/) });
 export const Review = z.strictObject({
   id: Id,
   rating,
-  tags: z.array(Tag).min(1),
+  tags: z.array(Tag.extend({ kind: z.literal("review") })).min(1),
   created_at: Timestamp,
   comment,
   reply: ReviewReply.shape.text.optional(),

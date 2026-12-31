@@ -1,15 +1,16 @@
 import type { Metadata } from "next";
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache, Suspense } from "react";
 import { MerchantCard } from "@/components/merchant/MerchantCard";
+import { ReviewForm } from "@/components/review/ReviewForm";
 import { ReviewList } from "@/components/review/ReviewList";
 import { Alert, Skeleton, Spinner } from "@/components/ui/Feedback";
 import { ApiError } from "@/lib/api/errors";
 import { fetchApi, requestId } from "@/lib/api/server";
-import { copy, merchantPublicCopy, pages } from "@/lib/copy";
-import { Merchant, Slug } from "@/lib/schemas/merchant";
+import { copy, merchantPublicCopy, pages, reviewCopy } from "@/lib/copy";
+import { Merchant, MerchantSelf, Slug } from "@/lib/schemas/merchant";
 import { ReviewPage } from "@/lib/schemas/review";
 import type { z } from "zod";
 
@@ -99,10 +100,52 @@ export default async function MerchantPage({ params }: Props) {
   );
 }
 
+async function reviewPermission(slug: string) {
+  const incoming = await headers();
+  const role = incoming.get("x-ona-role");
+  if (role === "reporter") return "review";
+  if (role !== "merchant") return role === null ? "visitor" : "read";
+  const accessToken = (await cookies()).get("ona_at")?.value;
+  if (!accessToken) return "read";
+  try {
+    const response = await fetchApi("/merchants/me", {
+      incoming,
+      requestId: requestId(incoming),
+      accessToken,
+    });
+    const body: unknown = await response.json();
+    if (!response.ok) {
+      const failure = ApiError.fromResponse(response.status, body);
+      return response.status === 404 &&
+        failure instanceof ApiError &&
+        failure.code === "not_found"
+        ? "review"
+        : "read";
+    }
+    const owner = MerchantSelf.parse(body);
+    return owner.slug === slug ? "reply" : "review";
+  } catch {
+    return "read";
+  }
+}
+
 async function ReviewSection({ slug }: { slug: string }) {
+  const permission = await reviewPermission(slug);
   const first = await publicRequest(
     "/merchants/" + slug + "/reviews",
     ReviewPage,
   ).catch(() => undefined);
-  return <ReviewList slug={slug} {...(first ? { initialPage: first } : {})} />;
+  return (
+    <>
+      <ReviewList
+        slug={slug}
+        canReply={permission === "reply"}
+        {...(first ? { initialPage: first } : {})}
+      />
+      {permission === "review" && <ReviewForm slug={slug} />}
+      {permission === "visitor" && (
+        <Link href="/login">{reviewCopy.signIn}</Link>
+      )}
+    </>
+  );
 }

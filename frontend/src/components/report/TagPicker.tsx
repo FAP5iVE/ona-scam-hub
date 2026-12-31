@@ -7,20 +7,27 @@ export function TagPicker({
   selected,
   onChange,
   error,
+  legend = reportCopy.tags,
+  errorId = "report-tag-error",
+  disabled = false,
 }: {
   tags: z.infer<typeof Tag>[];
   selected: string[];
   onChange: (items: string[]) => void;
   error?: string;
+  legend?: string;
+  errorId?: string;
+  disabled?: boolean;
 }) {
   return (
     <fieldset
       className="grid gap-1"
-      aria-describedby={error ? "report-tag-error" : undefined}
+      disabled={disabled}
+      aria-describedby={error ? errorId : undefined}
     >
-      <legend className="font-semibold">{reportCopy.tags}</legend>
+      <legend className="font-semibold">{legend}</legend>
       {tags.map((tag) => (
-        <label key={tag.id} className="flex items-center gap-2">
+        <label key={tag.id} className="flex min-h-target items-center gap-2">
           <input
             type="checkbox"
             checked={selected.includes(tag.id)}
@@ -36,7 +43,7 @@ export function TagPicker({
         </label>
       ))}
       {error && (
-        <p id="report-tag-error" className="text-risk">
+        <p id={errorId} className="text-risk">
           {error}
         </p>
       )}

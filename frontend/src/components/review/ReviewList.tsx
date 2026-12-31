@@ -5,12 +5,19 @@ import { useEffect, useState } from "react";
 import { TagChip } from "@/components/status/TagChip";
 import { LoadMore } from "@/components/ui/Actions";
 import { Alert, Skeleton, Spinner } from "@/components/ui/Feedback";
-import { apiRequest } from "@/lib/api/client";
+import { apiRequest, sessionEndedEvent } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
 import type { ReviewPage as Page } from "@/lib/api/types";
-import { copy, lookup, merchantPublicCopy, publicCopy } from "@/lib/copy";
+import {
+  copy,
+  lookup,
+  merchantPublicCopy,
+  publicCopy,
+  reviewCopy,
+} from "@/lib/copy";
 import { queryKeys } from "@/lib/query/keys";
 import { ReviewPage } from "@/lib/schemas/review";
+import { ReplyForm } from "./ReplyForm";
 
 const timestamp = new Intl.DateTimeFormat("en-GB", {
   day: "numeric",
@@ -22,10 +29,24 @@ const timestamp = new Intl.DateTimeFormat("en-GB", {
 export function ReviewList({
   slug,
   initialPage,
+  canReply = false,
 }: {
   slug: string;
   initialPage?: Page;
+  canReply?: boolean;
 }) {
+  const [sessionEnded, setSessionEnded] = useState(false);
+  const [replying, setReplying] = useState<string | null>(null);
+  const [sent, setSent] = useState<string[]>([]);
+  useEffect(() => {
+    const end = () => {
+      setSessionEnded(true);
+      setReplying(null);
+      setSent([]);
+    };
+    window.addEventListener(sessionEndedEvent, end);
+    return () => window.removeEventListener(sessionEndedEvent, end);
+  }, []);
   const query = useInfiniteQuery({
     queryKey: queryKeys.reviews(slug),
     queryFn: ({ pageParam, signal }) =>
@@ -134,6 +155,44 @@ export function ReviewList({
                       <p className="wrap-anywhere">{review.reply}</p>
                     </div>
                   )}
+                  {canReply &&
+                    !sessionEnded &&
+                    !review.reply &&
+                    (sent.includes(review.id) ? (
+                      <Alert
+                        ref={(node) => {
+                          node?.focus();
+                        }}
+                      >
+                        {reviewCopy.replySent}
+                      </Alert>
+                    ) : replying === review.id ? (
+                      <ReplyForm
+                        slug={slug}
+                        id={review.id}
+                        onCancel={() => {
+                          setReplying(null);
+                          window.requestAnimationFrame(() =>
+                            document
+                              .getElementById("reply-" + review.id)
+                              ?.focus(),
+                          );
+                        }}
+                        onSent={() => {
+                          setSent((prior) => [...prior, review.id]);
+                          setReplying(null);
+                        }}
+                      />
+                    ) : replying === null ? (
+                      <button
+                        type="button"
+                        id={"reply-" + review.id}
+                        className="min-h-target justify-self-start text-link underline"
+                        onClick={() => setReplying(review.id)}
+                      >
+                        {reviewCopy.reply}
+                      </button>
+                    ) : null)}
                 </li>
               ))}
             </ul>

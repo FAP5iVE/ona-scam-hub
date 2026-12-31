@@ -140,3 +140,11 @@ No existing table or role-change confirmation pattern covered administration, so
 | `merchant/CopyProfileLink.tsx` CopyProfileLink | Profile slug. | Copies the canonical same-origin profile link, confirms visibly or offers selectable text if unavailable. |
 | `review/ReviewList.tsx` ReviewList | Slug and optional first server page. | Follows the feed list and explicit keyset LoadMore. Shows only contract public review fields. |
 | `review/RatingSummary.tsx` RatingSummary | Published review aggregate from the public profile response. | Displays a textual average and total published count independently of cursor pagination. |
+
+## Public merchant review and reply forms
+
+| Component | Use and props | Behavior and tokens |
+| --- | --- | --- |
+| `review/ReviewForm.tsx` ReviewForm | Authorized reporter or non-owner merchant. Pass slug. | Reuses TagPicker with the review vocabulary, accessible radio group, FormField, Textarea and Button. Shows character count and distinguishes pending comment from receipt. |
+| `review/ReplyForm.tsx` ReplyForm | Own merchant review without a reply. Pass slug, review ID and callbacks. | Uses FormField and Button, one reply request at a time; successful reply reloads public reviews without optimistic unpublished text. |
+| `review/ReviewFeedback.tsx` ReviewFailure | Stable error response for a review or reply. | Reuses Alert; maps known duplicate, own-shop and reply conflict errors; shows safe request reference. |

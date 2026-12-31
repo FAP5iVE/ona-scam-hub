@@ -544,3 +544,35 @@ export const merchantPublicCopy = {
   reviewReply: "Merchant reply",
   restartReviews: "Reload reviews",
 } as const;
+
+export const reviewCopy = {
+  heading: "Write a merchant review",
+  rating: "Rating out of 5",
+  ratingOption: (rating: number) => String(rating) + " out of 5",
+  tags: "Review tags",
+  comment: "Comment (optional)",
+  commentHint:
+    "Describe your experience without names or contact details. Comments are reviewed before publication.",
+  count: (length: number) => length + " of 280 characters",
+  ratingError: "Choose a rating from 1 to 5.",
+  tagError: "Choose at least one available review tag.",
+  commentError: "Use no more than 280 characters.",
+  invalid: "Check the highlighted fields and try again.",
+  send: "Send review",
+  received: "Review received.",
+  pendingComment: "Your comment will appear only if approved.",
+  duplicate: "You have already reviewed this merchant.",
+  ownShop: "You cannot review your own business.",
+  tagsEmpty: "No review tags are available. Try again later.",
+  tagsError: "Could not load review tags. Try again.",
+  reply: "Reply to review",
+  replyLabel: "Your reply",
+  replyHint: "Use up to 280 characters. Your reply will be public.",
+  replyError: "Enter a reply up to 280 characters.",
+  sendReply: "Send reply",
+  cancelReply: "Cancel reply",
+  replySent: "Reply published.",
+  replyConflict:
+    "This review already has a reply. Reload the reviews to check.",
+  signIn: "Log in to review a merchant",
+} as const;
