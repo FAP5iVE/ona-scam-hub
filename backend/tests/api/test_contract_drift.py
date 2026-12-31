@@ -13,9 +13,7 @@ _CONTRACT = json.loads((_CONTRACTS / "openapi.v1.yaml").read_text())
 _PREFIX = "/api/v1"
 
 # Remove an operation from this set when the owning card registers its route.
-_PENDING_OPERATIONS = {
-    "analyticsSummary",
-}
+_PENDING_OPERATIONS: set[str] = set()
 _ENDPOINTS = {
     (path, method): operation
     for path, methods in _CONTRACT["paths"].items()

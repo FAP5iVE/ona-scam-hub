@@ -84,6 +84,15 @@ export const Analytics = z.strictObject({
   high_risk: z.int().nonnegative(),
   open_appeals: z.int().nonnegative(),
   merchants: z.int().nonnegative(),
+  trend: z
+    .array(
+      z.strictObject({
+        date: z.iso.date(),
+        reports: z.int().nonnegative(),
+        high_risk: z.int().nonnegative(),
+      }),
+    )
+    .length(7),
 });
 export const AuditQuery = PageQuery.extend({
   action: z.string().optional(),

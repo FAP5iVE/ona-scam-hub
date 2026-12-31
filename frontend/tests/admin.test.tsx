@@ -43,22 +43,24 @@ it("shows exactly the authorized current aggregate counts with an accessible tab
     name: adminCopy.bars,
   });
   expect(comparison).toBeDefined();
-  for (const [label, value] of Object.entries(analytics.body)) {
+  const { trend, ...totals } = analytics.body;
+  for (const [label, value] of Object.entries(totals)) {
     expect(
-      screen.getAllByText(adminCopy[label as keyof typeof analytics.body])
-        .length,
+      screen.getAllByText(adminCopy[label as keyof typeof totals]).length,
     ).toBeGreaterThan(1);
     expect(screen.getAllByText(String(value)).length).toBeGreaterThan(1);
   }
   fireEvent.click(screen.getByText(adminCopy.tableLink));
   const table = screen.getByRole("table", { name: adminCopy.totalCaption });
-  for (const [label, value] of Object.entries(analytics.body)) {
+  for (const day of trend) {
     const row = within(table)
-      .getByRole("rowheader", {
-        name: adminCopy[label as keyof typeof analytics.body],
-      })
+      .getByRole("rowheader", { name: day.date })
       .closest("tr")!;
-    expect(within(row).getByText(String(value))).toBeDefined();
+    expect(
+      within(row)
+        .getAllByRole("cell")
+        .map((cell) => cell.textContent),
+    ).toEqual([String(day.reports), String(day.high_risk)]);
   }
 });
 
@@ -74,6 +76,11 @@ it("shows an empty summary and safely rejects an unexpected private response fie
         high_risk: 0,
         open_appeals: 0,
         merchants: 0,
+        trend: analytics.body.trend.map(({ date }) => ({
+          date,
+          reports: 0,
+          high_risk: 0,
+        })),
       }),
     );
   vi.stubGlobal("fetch", fetcher);

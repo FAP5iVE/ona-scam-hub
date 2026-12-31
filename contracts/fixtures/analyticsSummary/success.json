@@ -9,6 +9,43 @@
     "reports": 4,
     "high_risk": 1,
     "open_appeals": 1,
-    "merchants": 1
+    "merchants": 1,
+    "trend": [
+      {
+        "date": "2026-12-25",
+        "reports": 0,
+        "high_risk": 0
+      },
+      {
+        "date": "2026-12-26",
+        "reports": 0,
+        "high_risk": 0
+      },
+      {
+        "date": "2026-12-27",
+        "reports": 1,
+        "high_risk": 0
+      },
+      {
+        "date": "2026-12-28",
+        "reports": 0,
+        "high_risk": 0
+      },
+      {
+        "date": "2026-12-29",
+        "reports": 0,
+        "high_risk": 0
+      },
+      {
+        "date": "2026-12-30",
+        "reports": 1,
+        "high_risk": 0
+      },
+      {
+        "date": "2026-12-31",
+        "reports": 2,
+        "high_risk": 1
+      }
+    ]
   }
 }

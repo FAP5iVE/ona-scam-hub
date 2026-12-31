@@ -1,6 +1,6 @@
 import asyncio
 from collections.abc import AsyncIterator
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime, timedelta
 
 import httpx
 import pytest
@@ -61,6 +61,64 @@ def _credentials(settings: Settings, account_id: int, role: UserRole) -> dict[st
 
 def _role_path(account_id: int) -> str:
     return f"{_PREFIX}/admin/users/{account_id}/role"
+
+
+async def test_analytics_returns_seven_utc_buckets_and_raw_counts(
+    api, database: Database, database_settings: Settings
+) -> None:
+    _, client = api
+    admin = await _user(database, UserRole.ADMIN, 680)
+    reporter = await _user(database, UserRole.REPORTER, 681)
+    async with database.transaction() as connection:
+        rows = await connection.execute(
+            """
+            INSERT INTO public.identifiers (type, normalized_value, lookup_key, status,
+                 last_flagged_at)
+            VALUES ('website', 'analytics.example.test', digest('test-analytics', 'sha256'),
+                    'HIGH_RISK', statement_timestamp() - interval '2 days')
+            RETURNING id, (last_flagged_at AT TIME ZONE 'UTC')::date
+            """
+        )
+        identifier, day = await rows.fetchone()
+        await connection.execute(
+            """
+            INSERT INTO public.reports (identifier_id, reporter_id, cycle, channel, created_at)
+            VALUES (%s, %s, 1, 'website', statement_timestamp() - interval '2 days')
+            """,
+            (identifier, reporter),
+        )
+        counts = await (
+            await connection.execute(
+                """
+                SELECT (SELECT count(*) FROM public.reports),
+                    (SELECT count(*) FROM public.identifiers WHERE status='HIGH_RISK'),
+                    (SELECT count(*) FROM public.appeals WHERE status='open'),
+                    (SELECT count(*) FROM public.merchants)
+                """
+            )
+        ).fetchone()
+    path = f"{_PREFIX}/admin/analytics/summary"
+    assert (
+        await client.get(path, headers=_credentials(database_settings, reporter, UserRole.REPORTER))
+    ).status_code == 403
+    result = await client.get(path, headers=_credentials(database_settings, admin, UserRole.ADMIN))
+    assert result.status_code == 200
+    assert result.headers["Cache-Control"] == "no-store"
+    summary = result.json()
+    assert (
+        tuple(summary[name] for name in ("reports", "high_risk", "open_appeals", "merchants"))
+        == counts
+    )
+    days = summary["trend"]
+    assert len(days) == 7
+    dates = [date.fromisoformat(item["date"]) for item in days]
+    assert dates == [dates[0] + timedelta(days=offset) for offset in range(7)]
+    assert next(item for item in days if item["date"] == str(day)) == {
+        "date": str(day),
+        "reports": 1,
+        "high_risk": 1,
+    }
+    assert sum(item["reports"] for item in days) == sum(item["high_risk"] for item in days) == 1
 
 
 async def test_role_change_updates_current_permissions_and_appends_actor_audit(

@@ -16079,13 +16079,22 @@
           "merchants": {
             "type": "integer",
             "minimum": 0
+          },
+          "trend": {
+            "type": "array",
+            "minItems": 7,
+            "maxItems": 7,
+            "items": {
+              "$ref": "#/components/schemas/AnalyticsDay"
+            }
           }
         },
         "required": [
           "reports",
           "high_risk",
           "open_appeals",
-          "merchants"
+          "merchants",
+          "trend"
         ]
       },
       "AuditEvent": {
@@ -16512,6 +16521,29 @@
         "required": [
           "review_count",
           "average_rating"
+        ]
+      },
+      "AnalyticsDay": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "reports": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "high_risk": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "date",
+          "reports",
+          "high_risk"
         ]
       }
     }

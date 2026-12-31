@@ -5,13 +5,26 @@ from fastapi import APIRouter, Depends, Response
 from app.api.deps import Account, AppSettings, Transaction, require_role
 from app.api.response_docs import responses_for
 from app.domain.enums import UserRole
-from app.schemas.admin import AuditPage, ChangeRole
+from app.schemas.admin import Analytics, AuditPage, ChangeRole
 from app.schemas.auth import UserSummary
 from app.schemas.common import Cursor, Id, PageLimit
-from app.services import admin_service
+from app.services import admin_service, analytics_service
 
 router = APIRouter(prefix="/admin")
 Admin = Annotated[Account, Depends(require_role(UserRole.ADMIN))]
+
+
+@router.get(
+    "/analytics/summary",
+    operation_id="analyticsSummary",
+    responses=responses_for(200, 401, 403, 429, no_store=True),
+    openapi_extra={"x-roles": [UserRole.ADMIN], "x-rate-limit-group": "staff"},
+)
+async def analytics_summary(
+    response: Response, account: Admin, connection: Transaction
+) -> Analytics:
+    response.headers["Cache-Control"] = "no-store"
+    return await analytics_service.summarize(connection)
 
 
 @router.get(

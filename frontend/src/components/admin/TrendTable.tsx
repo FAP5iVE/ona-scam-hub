@@ -1,6 +1,5 @@
 import type { Analytics } from "@/lib/api/types";
 import { adminCopy } from "@/lib/copy";
-import { measures } from "./SummaryCards";
 
 export function TrendTable({ summary }: { summary: Analytics }) {
   return (
@@ -13,20 +12,24 @@ export function TrendTable({ summary }: { summary: Analytics }) {
         <thead className="border-b border-border">
           <tr>
             <th scope="col" className="py-2 text-left">
-              {adminCopy.measure}
+              {adminCopy.trendDate}
             </th>
             <th scope="col" className="py-2 text-right">
-              {adminCopy.count}
+              {adminCopy.trendReports}
+            </th>
+            <th scope="col" className="py-2 text-right">
+              {adminCopy.trendHighRisk}
             </th>
           </tr>
         </thead>
         <tbody>
-          {measures.map((measure) => (
-            <tr key={measure} className="border-b border-rule">
+          {summary.trend.map((day) => (
+            <tr key={day.date} className="border-b border-rule">
               <th scope="row" className="py-2 text-left font-normal">
-                {adminCopy[measure]}
+                <time dateTime={day.date}>{day.date}</time>
               </th>
-              <td className="py-2 text-right">{summary[measure]}</td>
+              <td className="py-2 text-right">{day.reports}</td>
+              <td className="py-2 text-right">{day.high_risk}</td>
             </tr>
           ))}
         </tbody>
