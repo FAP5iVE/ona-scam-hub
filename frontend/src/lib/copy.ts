@@ -524,3 +524,23 @@ export const merchantCopy = {
   missing: "Merchant profile not found. Open your dashboard to check it.",
   retry: "Try again",
 } as const;
+
+export const merchantPublicCopy = {
+  missing: "Merchant profile not found.",
+  unavailable: "Could not load this merchant profile.",
+  metaDescription:
+    "View this merchant profile, verification and public feedback on Ona Scam Hub. Check before you send money.",
+  copyLink: "Copy profile link",
+  copied: "Profile link copied.",
+  copyFailed: "Could not copy the profile link. Select and copy it below.",
+  linkLabel: "Profile link",
+  reviews: "Customer reviews",
+  rating: "Rating",
+  ratingValue: (value: string) => value + " out of 5",
+  ratingCount: (count: number) =>
+    count === 1 ? "1 published review" : count + " published reviews",
+  noReviews: "There are no public reviews yet.",
+  reviewError: "Could not load reviews. Check again.",
+  reviewReply: "Merchant reply",
+  restartReviews: "Reload reviews",
+} as const;

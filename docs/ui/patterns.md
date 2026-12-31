@@ -131,3 +131,12 @@ No existing table or role-change confirmation pattern covered administration, so
 | `merchant/VerificationForm.tsx` VerificationForm | Request business review; pass onSubmitted. | Uses FormField, Textarea, Alert and Button. Note stays in component state. |
 | `merchant/MerchantFeedback.tsx` MerchantWaiting, MerchantFailure | Waiting and API error states. | Reuse Spinner, Skeleton and Alert. Shows safe request reference and retry timing. |
 | `merchant/MerchantStatus.tsx` BadgeLabel, MerchantPhoneStatus | Verification badge and independent phone warning. | Reuses Badge and status banner tokens. Neither a badge nor review suppresses the pinned phone wording or caution. |
+
+## Public merchant profiles
+
+| Component | Use and props | Behavior and tokens |
+| --- | --- | --- |
+| `merchant/MerchantCard.tsx` MerchantCard | Public profile response. | Provides the page heading and public description, keeps phone warning independent of BadgeLabel. Reuses Card. |
+| `merchant/CopyProfileLink.tsx` CopyProfileLink | Profile slug. | Copies the canonical same-origin profile link, confirms visibly or offers selectable text if unavailable. |
+| `review/ReviewList.tsx` ReviewList | Slug and optional first server page. | Follows the feed list and explicit keyset LoadMore. Shows only contract public review fields. |
+| `review/RatingSummary.tsx` RatingSummary | Published review aggregate from the public profile response. | Displays a textual average and total published count independently of cursor pagination. |
