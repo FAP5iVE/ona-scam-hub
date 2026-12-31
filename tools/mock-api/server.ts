@@ -59,7 +59,9 @@ async function requestBody(request: IncomingMessage) {
 }
 
 export function createMockApi() {
-  const claims = new Map<string, { moderator: string; token: string }>();
+  type Claim = { moderator: string; token: string };
+  const legacyClaims = new Map<string, Claim>();
+  const waveFiveClaims = new Map<string, Claim>();
   const queueIds: Record<string, string[]> = {
     report: ["22", "23"],
     appeal: ["24"],
@@ -72,12 +74,26 @@ export function createMockApi() {
       (entry) => entry.method === request.method && entry.path.test(path),
     );
     const name = request.headers["x-mock-case"] ?? "success";
-    const moderator =
-      name === "moderator-one" ? "31" : name === "moderator-two" ? "32" : null;
+    const waveFiveModerator = name === "wave-five-moderator";
+    const claims = waveFiveModerator ? waveFiveClaims : legacyClaims;
+    const moderator = waveFiveModerator
+      ? "34"
+      : name === "moderator-one"
+        ? "31"
+        : name === "moderator-two"
+          ? "32"
+          : null;
+    const user = moderator
+      ? { id: moderator, role: "moderator", phone_verified: true }
+      : name === "merchant"
+        ? { id: "22", role: "merchant", phone_verified: true }
+        : name === "administrator"
+          ? { id: "33", role: "admin", phone_verified: true }
+          : null;
     const fixture =
       typeof name === "string" &&
-      route?.cases.get(moderator ? "success" : name);
-    if (moderator && route && fixture) {
+      route?.cases.get(user ? "success" : name);
+    if (user && route && fixture) {
       const send = (status: number, body?: unknown) => {
         response.writeHead(status, {
           ...fixture.headers,
@@ -85,7 +101,6 @@ export function createMockApi() {
         });
         response.end(status === 204 ? undefined : JSON.stringify(body));
       };
-      const user = { id: moderator, role: "moderator", phone_verified: true };
 
       if (route.operationId === "login") {
         request.resume();
@@ -102,7 +117,7 @@ export function createMockApi() {
         send(200, user);
         return;
       }
-      if (route.operationId === "queueCounts") {
+      if (moderator && route.operationId === "queueCounts") {
         request.resume();
         send(200, {
           counts: Object.entries(queueIds).map(([kind, ids]) => ({
@@ -112,7 +127,7 @@ export function createMockApi() {
         });
         return;
       }
-      if (route.operationId === "claimQueue") {
+      if (moderator && route.operationId === "claimQueue") {
         try {
           const body = await requestBody(request);
           const kind = String(body["kind"]);
@@ -148,13 +163,14 @@ export function createMockApi() {
         return;
       }
       if (
-        route.operationId === "releaseQueue" ||
-        [
-          "decideReport",
-          "decideAppeal",
-          "decideMerchantVerification",
-          "decideReview",
-        ].includes(route.operationId)
+        moderator &&
+        (route.operationId === "releaseQueue" ||
+          [
+            "decideReport",
+            "decideAppeal",
+            "decideMerchantVerification",
+            "decideReview",
+          ].includes(route.operationId))
       ) {
         try {
           const body = await requestBody(request);
