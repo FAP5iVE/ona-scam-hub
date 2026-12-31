@@ -58,4 +58,15 @@ On 31 Dec 2026 at 02:15 CAT, public checks returned the following results. Elaps
 
 GitHub reported a successful Vercel deployment check on `c982044`. Local verification of that commit passed all four Neon configuration tests. On a fresh local PostgreSQL 18 database, the startup migration function applied 14 migrations and applied zero on the second invocation, with all 14 ledger entries verified.
 
-G3 still needs the deployed commit from each live dashboard, installed Neon extensions, configured regions, measured database round trip and idle wake times, and the direct-versus-pooled connection result. The owner confirms any payment-card prompt, the Python version shown on Render, and the Vercel plan and seat arrangement, then opens both live health URLs and reviews these findings. [Render Free](https://render.com/docs/free) · [Neon connection pooling](https://neon.com/docs/connect/connection-pooling) · [Vercel Hobby terms](https://vercel.com/legal/terms)
+The owner reported that both live services use the current `main` commit, `c982044`, and are configured for Frankfurt. The owner reported no payment-card prompt, a successful connection with both direct and pooled Neon URLs, no noticeable wake delay, and a Vercel Hobby plan. The repository configures Python 3.12. Render's actual runtime version, Vercel access and seats, Neon region, a measured database round trip, and measured API and database wake times still need confirmation.
+
+Migration 001 installs `pgcrypto` and `pg_trgm`. The public health responses report migration 14. To confirm both extensions directly, run this read-only query in the Neon SQL Editor on the synthetic demo database.
+
+```sql
+SELECT extname, extversion
+FROM pg_extension
+WHERE extname IN ('pgcrypto', 'pg_trgm')
+ORDER BY extname;
+```
+
+G3 requires the owner to open both live health URLs and review these findings. [Render Free](https://render.com/docs/free) · [Neon connection pooling](https://neon.com/docs/connect/connection-pooling) · [Vercel Hobby terms](https://vercel.com/legal/terms)
