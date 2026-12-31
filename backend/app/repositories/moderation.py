@@ -29,6 +29,14 @@ class QueueSpec:
 
 # Only register kinds whose decision endpoint is installed. Every identifier is fixed here.
 QUEUE_KINDS: dict[QueueKind, QueueSpec] = {
+    "appeal": QueueSpec(
+        "appeals",
+        "status",
+        "open",
+        "created_at",
+        sql.SQL("queue.claimant_id"),
+        "An appeal is ready for review.",
+    ),
     "report": QueueSpec(
         "reports",
         "status",

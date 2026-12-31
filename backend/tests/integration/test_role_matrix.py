@@ -12,6 +12,7 @@ from app.api.routers.auth import get_otp_sender
 from app.config import Settings
 from app.db.database import Database
 from app.domain.enums import UserRole
+from app.domain.keys import lookup_key
 from app.main import create_app
 from app.middleware.rate_limit import enforce_rate_limit
 from app.security.jwt_tokens import issue_token
@@ -80,7 +81,7 @@ async def _operation_body(
     role: UserRole | None,
     allowed: bool,
     sequence: int,
-) -> dict[str, str] | None:
+) -> dict[str, Any] | None:
     credentials = {"phone": _SEED_PHONES[UserRole.REPORTER], "password": _PASSPHRASE}
     if operation == "lookup":
         return {"type": "website", "value": "lookup-role.example.test"}
@@ -122,7 +123,7 @@ async def _operation_body(
                 else {}
             ),
         }
-    if operation == "decideReport":
+    if operation in {"decideReport", "decideAppeal"}:
         return {
             "decision": "accept",
             "note": "Synthetic matrix decision",
@@ -165,6 +166,37 @@ async def _moderation_target(
         row = await cursor.fetchone()
         assert row is not None
         return str(row[0]), row[1]
+
+
+async def _appeal_subject(
+    pool: Database, settings: Settings, staff_id: int, number: int
+) -> dict[str, str]:
+    phone = f"+265000000{number:03d}"
+    key = lookup_key("phone", phone, settings.IDENTIFIER_HMAC_KEY.get_secret_value())
+    async with pool.transaction() as connection:
+        await connection.execute(
+            """
+            INSERT INTO public.identifiers (type, normalized_value, lookup_key, status,
+                locked_by, locked_at, last_flagged_at)
+            VALUES ('phone', %(phone)s, %(key)s, 'HIGH_RISK', %(staff)s, now(), now())
+            """,
+            {"phone": phone, "key": key, "staff": staff_id},
+        )
+    return {"type": "phone", "value": phone}
+
+
+async def _appeal_body(
+    client: httpx.AsyncClient,
+    sender: _CaptureSender,
+    headers: dict[str, str],
+    subject: dict[str, str],
+) -> dict[str, Any]:
+    sender.code = None
+    started = await client.post(
+        f"{_PREFIX}/appeals/start", headers=headers, json={"identifier": subject}
+    )
+    assert started.status_code == 202 and sender.code is not None
+    return {"identifier": subject, "code": sender.code, "reason": "Synthetic appeal"}
 
 
 def _operations(app_schema: dict[str, Any]) -> list[tuple[str, str, dict[str, Any]]]:
@@ -272,6 +304,73 @@ async def test_each_implemented_operation_enforces_its_contract_role_matrix(
                         if operation_id == "decideReport":
                             assert body is not None
                             body["claim_token"] = claim_token
+                    if operation_id in {
+                        "startAppeal",
+                        "createAppeal",
+                        "withdrawAppeal",
+                        "decideAppeal",
+                    }:
+                        offset = {
+                            "startAppeal": 860,
+                            "createAppeal": 865,
+                            "withdrawAppeal": 870,
+                            "decideAppeal": 875,
+                        }[operation_id]
+                        subject = {"type": "phone", "value": f"+265000000{offset + sequence:03d}"}
+                        if allowed:
+                            subject = await _appeal_subject(
+                                app.state.database,
+                                database_settings,
+                                accounts[UserRole.MODERATOR],
+                                offset + sequence,
+                            )
+                        if operation_id == "startAppeal":
+                            body = {"identifier": subject}
+                        elif operation_id == "createAppeal":
+                            body = (
+                                await _appeal_body(client, sender, headers, subject)
+                                if allowed
+                                else {
+                                    "identifier": subject,
+                                    "code": "000000",
+                                    "reason": "Synthetic appeal",
+                                }
+                            )
+                        else:
+                            appeal_id = "1"
+                            if allowed:
+                                claimant_headers = (
+                                    _headers(
+                                        accounts[UserRole.REPORTER],
+                                        UserRole.REPORTER,
+                                        database_settings,
+                                    )
+                                    if operation_id == "decideAppeal"
+                                    else headers
+                                )
+                                created = await client.post(
+                                    f"{_PREFIX}/appeals",
+                                    headers=claimant_headers,
+                                    json=await _appeal_body(
+                                        client, sender, claimant_headers, subject
+                                    ),
+                                )
+                                assert created.status_code == 201, created.json()
+                                appeal_id = created.json()["id"]
+                                if operation_id == "decideAppeal":
+                                    async with app.state.database.transaction() as connection:
+                                        row = await connection.execute(
+                                            """
+                                            UPDATE public.appeals SET claimed_by = %(actor)s,
+                                                claimed_at = now(),
+                                                    claim_expires_at = now() + interval '15 minutes'
+                                            WHERE id = %(id)s RETURNING claim_token::text
+                                            """,
+                                            {"actor": accounts[role], "id": int(appeal_id)},
+                                        )
+                                        assert body is not None
+                                        body["claim_token"] = (await row.fetchone())[0]
+                            destination = path.replace("{id}", appeal_id)
                     if operation_id == "readEvidence":
                         destination = path.replace("{id}", "1")
                     response = await client.request(method, destination, headers=headers, json=body)

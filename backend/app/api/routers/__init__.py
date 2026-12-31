@@ -2,6 +2,7 @@ from fastapi import APIRouter
 
 from app.api.routers import (
     admin,
+    appeals,
     auth,
     feed,
     health,
@@ -22,3 +23,4 @@ api_router.include_router(feed.router)
 api_router.include_router(admin.router)
 api_router.include_router(merchants.router)
 api_router.include_router(moderation.router)
+api_router.include_router(appeals.router)

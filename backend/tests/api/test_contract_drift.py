@@ -15,17 +15,12 @@ _PREFIX = "/api/v1"
 # Remove an operation from this set when the owning card registers its route.
 _PENDING_OPERATIONS = {
     "analyticsSummary",
-    "createAppeal",
     "createReview",
-    "decideAppeal",
     "decideMerchantVerification",
     "decideReview",
     "listReviews",
-    "myAppeals",
     "replyReview",
-    "startAppeal",
     "submitMerchantVerification",
-    "withdrawAppeal",
 }
 _ENDPOINTS = {
     (path, method): operation
