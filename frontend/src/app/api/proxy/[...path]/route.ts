@@ -3,7 +3,8 @@ import { clearSessionCookies, setSessionCookies } from "@/lib/auth/cookies";
 import { authRejected, refreshSession } from "@/lib/auth/session";
 import { approvedRoute } from "@/lib/api/routes";
 import { fetchApi, requestId } from "@/lib/api/server";
-import { errorStatus } from "@/lib/schemas/common";
+import { User } from "@/lib/schemas/auth";
+import { ErrorEnvelope, errorStatus } from "@/lib/schemas/common";
 
 export const maxDuration = 100;
 
@@ -64,6 +65,7 @@ async function proxy(request: NextRequest) {
           /^\/merchants\/(?!me(?:\/|$))[a-z0-9-]+(?:\/reviews)?$/.test(path)
         )
       : path !== "/lookup" && path !== "/auth/otp/request";
+  const adminOperation = path.startsWith("/admin/");
   const accessToken = request.cookies.get("ona_at")?.value;
   const refreshToken = protectedOperation
     ? request.cookies.get("ona_rt")?.value
@@ -83,32 +85,13 @@ async function proxy(request: NextRequest) {
     return response;
   }
 
-  try {
-    let response = await fetchApi(path + nextUrl.search, {
-      ...context,
-      accessToken,
-      body: body ? request.body : null,
-    });
-    if (protectedOperation && (await authRejected(response))) {
-      if (refreshToken) {
-        void response.body?.cancel().catch(() => undefined);
-        clear = true;
-        rotated = await refreshSession(refreshToken, context);
-        clear = false;
-        response = await fetchApi(path + nextUrl.search, {
-          ...context,
-          accessToken: rotated.access_token,
-          body: replay,
-        });
-        if (await authRejected(response)) clear = true;
-      } else if (accessToken) {
-        clear = true;
-      }
-    }
-    if (clear) {
-      void response.body?.cancel().catch(() => undefined);
-      return failSession(refuse("auth_invalid"));
-    }
+  function refuseRole() {
+    const response = refuse("forbidden");
+    if (rotated) setSessionCookies(response.cookies, rotated);
+    return response;
+  }
+
+  function forward(response: Response) {
     for (const name of ["X-Request-ID", "Content-Type", "Retry-After"]) {
       const value = response.headers.get(name);
       if (value) headers.set(name, value);
@@ -119,6 +102,83 @@ async function proxy(request: NextRequest) {
     });
     if (rotated) setSessionCookies(forwarded.cookies, rotated);
     return forwarded;
+  }
+
+  try {
+    if (adminOperation) {
+      let checked = null;
+      let expired = false;
+      if (accessToken) {
+        const verification = await fetchApi("/auth/me", {
+          requestId: id,
+          incoming: request.headers,
+          signal: request.signal,
+          accessToken,
+        });
+        if (verification.ok) {
+          checked = User.parse(await verification.json());
+        } else if (await authRejected(verification)) {
+          expired = true;
+          void verification.body?.cancel().catch(() => undefined);
+        } else {
+          const safeError = ErrorEnvelope.safeParse(
+            await verification
+              .clone()
+              .json()
+              .catch(() => null),
+          );
+          if (
+            safeError.success &&
+            errorStatus[safeError.data.error.code] === verification.status
+          )
+            return forward(verification);
+          void verification.body?.cancel().catch(() => undefined);
+          return refuse("unavailable");
+        }
+      }
+      if (!checked) {
+        if (refreshToken && (!accessToken || expired)) {
+          clear = true;
+          rotated = await refreshSession(refreshToken, context);
+          clear = false;
+        } else if (expired) {
+          return failSession(refuse("auth_invalid"));
+        } else {
+          return refuse("auth_invalid");
+        }
+      }
+      if ((rotated?.user ?? checked)?.role !== "admin") {
+        return refuseRole();
+      }
+    }
+    let response = await fetchApi(path + nextUrl.search, {
+      ...context,
+      accessToken: rotated?.access_token ?? accessToken,
+      body: body ? request.body : null,
+    });
+    if (protectedOperation && (await authRejected(response))) {
+      if (refreshToken && !rotated) {
+        void response.body?.cancel().catch(() => undefined);
+        clear = true;
+        rotated = await refreshSession(refreshToken, context);
+        clear = false;
+        if (adminOperation && rotated.user.role !== "admin")
+          return refuseRole();
+        response = await fetchApi(path + nextUrl.search, {
+          ...context,
+          accessToken: rotated.access_token,
+          body: replay,
+        });
+        if (await authRejected(response)) clear = true;
+      } else if (accessToken || rotated) {
+        clear = true;
+      }
+    }
+    if (clear) {
+      void response.body?.cancel().catch(() => undefined);
+      return failSession(refuse("auth_invalid"));
+    }
+    return forward(response);
   } catch {
     if (clear) return failSession(refuse("auth_invalid"));
     const unavailable = refuse("unavailable");

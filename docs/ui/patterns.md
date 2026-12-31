@@ -101,3 +101,22 @@ The shell starts with visitor links. Nav accepts a role for the account, merchan
 | --- | --- | --- |
 | `moderation/ModerationQueue.tsx` ModerationQueue | Staff queue counts, polling, claim, expiry and release. | Follows MyReports, uses FormField, Select, Button, Alert and Skeleton. Keeps claim details out of cached query data. |
 | `moderation/ClaimPanel.tsx` ClaimPanel and DecisionForm | Review a kind-specific private case and record a decision with a private note. | Follows ReportForm, reuses Button, FormField, Textarea and Alert; native radio controls; private details and claim token remain in ephemeral component state. |
+
+## Administrator views (FA-06)
+
+Reference: the account page for protected forms and the feed page for loading and cursor pagination.
+
+| Component | Use and props | Behavior and tokens |
+| --- | --- | --- |
+| `admin/AdminDashboard.tsx` AdminDashboard | Administration page, no props | Current totals, audit link and role-change form. Hides private content after session expiry. |
+| `admin/AdminSummary.tsx` AdminSummary | Reads the authorized Analytics response | Waiting, empty, failure and retry states. Uses Card, Alert, Button, Spinner and the aggregate components. |
+| `admin/SummaryCards.tsx` SummaryCards | Pass the parsed analytics summary | Ruled definition list; the four contracted counts in a single Card. |
+| `admin/BarList.tsx` BarList | Pass the parsed analytics summary | Native CSS meter bars share a maximum count and show the exact numeric value as text. Uses ink, rule, border and spacing tokens; no inline styles. |
+| `admin/TrendTable.tsx` TrendTable | Pass the parsed analytics summary | Accessible disclosure with a caption and headings. The contract contains snapshot totals only, not a time series, so the table explicitly displays current totals. |
+| `admin/RoleChangeForm.tsx` RoleChangeForm | Pass an onChanged callback | Validates account ID and role, requires confirmation, clears query state after an accepted change and refreshes the session guard. Reuses FormField, Input, Select, Alert and Button. |
+| `admin/AdminAudit.tsx` AdminAudit | Admin audit page, no props | Allow-listed filters, optional numeric actor ID, clear action and protected list. Filters remain in local form state. |
+| `admin/AuditResults.tsx` AuditQueryResults, ActorAuditResults | Pass the applied filters | Explicit keyset load-more, empty/error/loading states. Actor-filtered pages stay in component state and never enter a shared query key. |
+| `admin/AuditTable.tsx` AuditTable | Pass parsed audit events | Metadata-only table with caption, column headings and a keyboard-scrollable region. Dates use Malawi time. |
+| `admin/AdminFeedback.tsx` AdminError, AdminWaiting | Pass a failure and optional retry countdown or render while waiting | Safe error code wording, validated request ID, server-supplied retry interval, and the pinned wake notice. Reuses Alert, Spinner and Skeleton. |
+
+No existing table or role-change confirmation pattern covered administration, so these components keep the data-specific layout separate and reuse the shared fields, actions and feedback primitives.
