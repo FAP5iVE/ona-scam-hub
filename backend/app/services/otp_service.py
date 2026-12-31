@@ -10,7 +10,7 @@ from app.config import Settings
 from app.domain.enums import IdentifierType
 from app.domain.keys import lookup_key
 from app.domain.normalization import normalize
-from app.repositories.otp import OtpRepository
+from app.repositories.otp import OtpRepository, OtpScope
 from app.repositories.users import Account, UsersRepository
 from app.security.otp_sender import synthetic_phone
 
@@ -24,9 +24,11 @@ class OtpDelivery:
     code: str = field(repr=False)
 
 
-def _code_digest(secret: bytes, user_id: int, subject_key: bytes, nonce: bytes, code: str) -> bytes:
+def _code_digest(
+    secret: bytes, user_id: int, subject_key: bytes, nonce: bytes, code: str, scope: OtpScope
+) -> bytes:
     payload = (
-        b"ona:otp:registration:v1\0" + user_id.to_bytes(8) + subject_key + nonce + code.encode()
+        f"ona:otp:{scope}:v1\0".encode() + user_id.to_bytes(8) + subject_key + nonce + code.encode()
     )
     return nonce + digest(secret, payload, "sha256")
 
@@ -42,11 +44,24 @@ async def issue_registration_otp(
     if account is None or not account.is_active or account.phone_verified:
         return None
 
+    return await issue_scoped_otp(connection, account.id, canonical, settings, "registration")
+
+
+async def issue_scoped_otp(
+    connection: AsyncConnection,
+    user_id: int,
+    canonical: str,
+    settings: Settings,
+    scope: OtpScope,
+) -> OtpDelivery | None:
+    """Issue proof for a canonical phone under the caller's user-row lock."""
+    if not synthetic_phone(canonical):
+        return None
     proofs = OtpRepository(connection)
     policy = await proofs.policy()
     secret = settings.IDENTIFIER_HMAC_KEY.get_secret_value().encode()
     subject_key = lookup_key(IdentifierType.PHONE, canonical, secret)
-    previous = await proofs.latest(account.id, subject_key)
+    previous = await proofs.latest(user_id, subject_key, scope)
     now = datetime.now(UTC)
     if previous is not None and previous.closed_reason is None:
         await proofs.update_attempts(previous.id, previous.attempts, now, "invalidated")
@@ -54,12 +69,12 @@ async def issue_registration_otp(
     if previous is not None:
         old_nonce = previous.code_hash[:_NONCE_BYTES]
         while compare_digest(
-            previous.code_hash, _code_digest(secret, account.id, subject_key, old_nonce, code)
+            previous.code_hash, _code_digest(secret, user_id, subject_key, old_nonce, code, scope)
         ):
             code = f"{randbelow(1_000_000):06d}"
-    fingerprint = _code_digest(secret, account.id, subject_key, token_bytes(_NONCE_BYTES), code)
+    fingerprint = _code_digest(secret, user_id, subject_key, token_bytes(_NONCE_BYTES), code, scope)
     await proofs.issue(
-        account.id, subject_key, fingerprint, now, now + timedelta(seconds=policy.ttl_seconds)
+        user_id, subject_key, fingerprint, now, now + timedelta(seconds=policy.ttl_seconds), scope
     )
     return OtpDelivery(canonical, code)
 
@@ -72,10 +87,29 @@ async def verify_registration_otp(
     if canonical is None or not synthetic_phone(canonical):
         return "otp_wrong"
 
+    failure = await verify_scoped_otp(
+        connection, account.id, canonical, code, settings, "registration"
+    )
+    if failure is not None:
+        return failure
+    return await UsersRepository(connection).verify_phone(account.id)
+
+
+async def verify_scoped_otp(
+    connection: AsyncConnection,
+    user_id: int,
+    canonical: str,
+    code: str,
+    settings: Settings,
+    scope: OtpScope,
+) -> OtpFailure | None:
+    """Consume a scoped proof or return a failure so the caller commits failed attempts."""
+    if not synthetic_phone(canonical):
+        return "otp_wrong"
     secret = settings.IDENTIFIER_HMAC_KEY.get_secret_value().encode()
     subject_key = lookup_key(IdentifierType.PHONE, canonical, secret)
     proofs = OtpRepository(connection)
-    proof = await proofs.latest(account.id, subject_key)
+    proof = await proofs.latest(user_id, subject_key, scope)
     if proof is None:
         return "otp_wrong"
     if proof.closed_reason == "locked":
@@ -97,7 +131,7 @@ async def verify_registration_otp(
 
     nonce = proof.code_hash[:_NONCE_BYTES]
     if not compare_digest(
-        proof.code_hash, _code_digest(secret, account.id, subject_key, nonce, code)
+        proof.code_hash, _code_digest(secret, user_id, subject_key, nonce, code, scope)
     ):
         attempts = proof.attempts + 1
         if attempts >= limit:
@@ -107,4 +141,4 @@ async def verify_registration_otp(
         return "otp_wrong"
 
     await proofs.update_attempts(proof.id, proof.attempts, now, "consumed")
-    return await UsersRepository(connection).verify_phone(account.id)
+    return None

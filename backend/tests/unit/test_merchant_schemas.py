@@ -1,0 +1,38 @@
+import pytest
+from pydantic import ValidationError
+
+from app.schemas.merchants import Merchant, MerchantCreate, MerchantUpdate
+
+
+@pytest.mark.parametrize(
+    "slug", ["me", "ab", "-shop", "shop-", "shop--name", "Shop-name", "a" * 49, "a_b"]
+)
+def test_invalid_slug_rejected(slug: str) -> None:
+    with pytest.raises(ValidationError):
+        MerchantCreate(slug=slug, name="Synthetic shop")
+
+
+@pytest.mark.parametrize(
+    "patch",
+    [
+        {},
+        {"name": " "},
+        {"slug": "me"},
+        {"description": None},
+        {"description": "a" * 501},
+        {"phone": "+265000000901"},
+    ],
+)
+def test_invalid_patch_rejected(patch: dict) -> None:
+    with pytest.raises(ValidationError):
+        MerchantUpdate.model_validate(patch)
+
+
+def test_merchant_schema_is_strict_and_omits_private_fields() -> None:
+    minimal = {"slug": "synthetic-shop", "name": "Synthetic shop", "badge": "none"}
+    assert Merchant.model_validate(minimal).model_dump(mode="json") == minimal
+    with pytest.raises(ValidationError):
+        Merchant.model_validate({**minimal, "phone": "+265000000901"})
+    with pytest.raises(ValidationError):
+        Merchant.model_validate({**minimal, "phone_status": "DELISTED"})
+    assert MerchantUpdate.model_validate({"description": ""}).model_dump() == {"description": ""}

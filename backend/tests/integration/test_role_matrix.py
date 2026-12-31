@@ -96,6 +96,14 @@ async def _operation_body(
         return {"refresh_token": "nonexistent synthetic refresh credential"}
     if operation == "requestOtp":
         return {"phone": "+265000000899"}
+    if operation == "createMerchant":
+        return {"slug": "matrix-merchant", "name": "Synthetic shop"}
+    if operation == "updateMerchant":
+        return {"name": "Updated synthetic shop"}
+    if operation == "requestMerchantOtp":
+        return {"phone": "+265000000898"}
+    if operation == "verifyMerchantPhone":
+        return {"code": sender.code if allowed and sender.code else "000000"}
     if operation == "verifyOtp":
         if allowed:
             sender.code = None
@@ -158,7 +166,11 @@ async def test_each_implemented_operation_enforces_its_contract_role_matrix(
                     )
                     operation_id = expected["operationId"]
                     destination = path
-                    if operation_id in {"createReport", "retractReport"} and role in {
+                    if operation_id in {
+                        "createReport",
+                        "retractReport",
+                        "createMerchant",
+                    } and role in {
                         UserRole.REPORTER,
                         UserRole.MERCHANT,
                     }:
@@ -168,6 +180,8 @@ async def test_each_implemented_operation_enforces_its_contract_role_matrix(
                                 "WHERE id = %(id)s",
                                 {"id": accounts[role]},
                             )
+                    if operation_id == "readMerchant":
+                        destination = path.replace("{slug}", "matrix-merchant")
                     if operation_id == "createReport":
                         body = await _report_fixture(client, headers, sequence)
                     if operation_id == "retractReport":
