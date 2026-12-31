@@ -15,23 +15,16 @@ _PREFIX = "/api/v1"
 # Remove an operation from this set when the owning card registers its route.
 _PENDING_OPERATIONS = {
     "analyticsSummary",
-    "claimQueue",
     "createAppeal",
     "createReview",
     "decideAppeal",
     "decideMerchantVerification",
-    "decideReport",
     "decideReview",
     "listReviews",
-    "lockIdentifier",
     "myAppeals",
-    "queueCounts",
-    "readEvidence",
-    "releaseQueue",
     "replyReview",
     "startAppeal",
     "submitMerchantVerification",
-    "unlockIdentifier",
     "withdrawAppeal",
 }
 _ENDPOINTS = {
@@ -156,4 +149,6 @@ def test_success_fixtures_validate_against_implemented_response_models(
             _validate(body, {"$ref": "#/components/schemas/HealthStartup"}, _CONTRACT)
         else:
             _validate(body, _schema(responses[str(status)]), generated)
-    assert successes, operation_id
+    assert successes or not any(200 <= int(status) < 300 for status in expected["responses"]), (
+        operation_id
+    )

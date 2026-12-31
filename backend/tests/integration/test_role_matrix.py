@@ -113,7 +113,58 @@ async def _operation_body(
             assert started.status_code == 202 and sender.code is not None
             return {"code": sender.code}
         return {"code": "000000"}
+    if operation in {"claimQueue", "releaseQueue"}:
+        return {
+            "kind": "report",
+            **(
+                {"id": "1", "claim_token": "00000000-0000-4000-8000-000000000000"}
+                if operation == "releaseQueue"
+                else {}
+            ),
+        }
+    if operation == "decideReport":
+        return {
+            "decision": "accept",
+            "note": "Synthetic matrix decision",
+            "claim_token": "00000000-0000-4000-8000-000000000000",
+        }
+    if operation in {"lockIdentifier", "unlockIdentifier"}:
+        return {"note": "Synthetic matrix lock decision"}
     return None
+
+
+async def _moderation_target(
+    pool: Database, operation: str, actor_id: int, reporter_id: int, sequence: int
+) -> tuple[str, str | None]:
+    host = f"role-{operation.lower()}-{sequence}.example.test"
+    async with pool.transaction() as connection:
+        cursor = await connection.execute(
+            """
+            INSERT INTO public.identifiers (type, normalized_value, lookup_key,
+                locked_by, locked_at)
+            VALUES ('website', %(host)s, public.digest(%(host)s, 'sha256'), %(locked)s,
+                CASE WHEN %(locked)s::bigint IS NULL THEN NULL ELSE now() END)
+            RETURNING id
+            """,
+            {"host": host, "locked": actor_id if operation == "unlockIdentifier" else None},
+        )
+        row = await cursor.fetchone()
+        assert row is not None
+        identifier_id = row[0]
+        if operation not in {"releaseQueue", "decideReport"}:
+            return str(identifier_id), None
+        cursor = await connection.execute(
+            """
+            INSERT INTO public.reports (identifier_id, reporter_id, channel, cycle,
+                claimed_by, claimed_at, claim_expires_at)
+            VALUES (%(identifier)s, %(reporter)s, 'website', 1, %(actor)s, now(),
+                now() + interval '15 minutes') RETURNING id, claim_token::text
+            """,
+            {"identifier": identifier_id, "reporter": reporter_id, "actor": actor_id},
+        )
+        row = await cursor.fetchone()
+        assert row is not None
+        return str(row[0]), row[1]
 
 
 def _operations(app_schema: dict[str, Any]) -> list[tuple[str, str, dict[str, Any]]]:
@@ -198,12 +249,40 @@ async def test_each_implemented_operation_enforces_its_contract_role_matrix(
                     if operation_id == "changeRole":
                         destination = path.replace("{id}", str(accounts[UserRole.REPORTER]))
                         body = {"role": "reporter"}
+                    if operation_id in {
+                        "releaseQueue",
+                        "decideReport",
+                        "lockIdentifier",
+                        "unlockIdentifier",
+                    }:
+                        target_id, claim_token = "1", "00000000-0000-4000-8000-000000000000"
+                        if allowed:
+                            target_id, token = await _moderation_target(
+                                app.state.database,
+                                operation_id,
+                                accounts[role],
+                                accounts[UserRole.REPORTER],
+                                sequence,
+                            )
+                            if token is not None:
+                                claim_token = token
+                        destination = path.replace("{id}", target_id)
+                        if operation_id == "releaseQueue":
+                            body = {"kind": "report", "id": target_id, "claim_token": claim_token}
+                        if operation_id == "decideReport":
+                            assert body is not None
+                            body["claim_token"] = claim_token
+                    if operation_id == "readEvidence":
+                        destination = path.replace("{id}", "1")
                     response = await client.request(method, destination, headers=headers, json=body)
                     case = (method, path, role, response.status_code)
                     if allowed:
-                        assert str(response.status_code) in {
-                            code for code in expected["responses"] if code.startswith("2")
-                        }, case
+                        successes = {code for code in expected["responses"] if code.startswith("2")}
+                        if operation_id == "readEvidence":
+                            assert response.status_code == 404 and not successes, case
+                            assert response.json()["error"]["code"] == "not_found", case
+                        else:
+                            assert str(response.status_code) in successes, case
                     else:
                         assert response.status_code == (401 if role is None else 403), case
                         assert response.json()["error"]["code"] == (

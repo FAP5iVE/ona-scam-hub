@@ -87,8 +87,9 @@ class ReportsRepository(BaseRepository[Report]):
     async def retract(self, report_id: int, reporter_id: int) -> Report | None:
         return await self.fetch_one(
             """
-            UPDATE public.reports SET status = 'retracted' WHERE id = %(id)s AND
-                reporter_id = %(reporter)s
+            UPDATE public.reports SET status = 'retracted', claimed_by = NULL,
+                claimed_at = NULL, claim_expires_at = NULL
+            WHERE id = %(id)s AND reporter_id = %(reporter)s
                 AND status IN ('open', 'accepted')
             RETURNING id, reporter_id, identifier_id, cycle, brand_id, channel,
                 description, status, created_at
@@ -115,7 +116,8 @@ class ReportsRepository(BaseRepository[Report]):
     async def mark_superseded_for_identifier(self, identifier_id: int) -> int:
         async with self._query(
             """
-            UPDATE public.reports AS report SET status = 'superseded'
+            UPDATE public.reports AS report SET status = 'superseded', claimed_by = NULL,
+                claimed_at = NULL, claim_expires_at = NULL
             FROM public.identifiers AS identifier
             WHERE report.identifier_id = identifier.id AND report.cycle = identifier.cycle
                 AND identifier.id = %(id)s AND report.status IN ('open', 'accepted')
