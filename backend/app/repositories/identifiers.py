@@ -4,7 +4,7 @@ from psycopg import AsyncConnection
 
 from app.domain.enums import IdentifierStatus, IdentifierType
 from app.domain.models import Flag, Identifier, PublicIdentifier
-from app.exceptions import NotFoundError
+from app.exceptions import BusinessRuleError, NotFoundError
 from app.repositories.base import BaseRepository
 
 _SELECT_FULL = """
@@ -58,6 +58,34 @@ class IdentifiersRepository(BaseRepository[Identifier]):
             """,
             {"id": identifier_id},
         )
+
+    async def mark_delisted(self, identifier_id: int) -> None:
+        cursor = await self._connection.execute(
+            """
+            UPDATE public.identifiers AS subject
+            SET status = 'DELISTED', status_changed_at = clock_timestamp(),
+                locked_by = NULL, locked_at = NULL
+            WHERE subject.id = %(id)s AND subject.status = 'UNDER_APPEAL'
+                AND (
+                    SELECT appeal.status FROM public.appeals AS appeal
+                    WHERE appeal.identifier_id = subject.id
+                    ORDER BY appeal.created_at DESC, appeal.id DESC LIMIT 1
+                ) = 'accepted'
+                AND NOT EXISTS (
+                    SELECT 1 FROM public.appeals AS appeal
+                    WHERE appeal.identifier_id = subject.id AND appeal.status = 'open'
+                )
+                AND NOT EXISTS (
+                    SELECT 1 FROM public.reports AS report
+                    WHERE report.identifier_id = subject.id AND report.cycle = subject.cycle
+                        AND report.status IN ('open', 'accepted')
+                )
+            RETURNING subject.id
+            """,
+            {"id": identifier_id},
+        )
+        if await cursor.fetchone() is None:
+            raise BusinessRuleError()
 
     async def masks(self, identifier_ids: list[int]) -> dict[int, str]:
         cursor = await self._connection.execute(

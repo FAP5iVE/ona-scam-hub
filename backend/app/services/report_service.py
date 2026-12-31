@@ -9,6 +9,7 @@ from app.cursor import CursorCodec
 from app.domain.enums import IdentifierStatus, IdentifierType
 from app.domain.keys import lookup_key
 from app.domain.models import Report as ReportRow
+from app.domain.status_machine import StatusEvent
 from app.exceptions import (
     AuthorizationError,
     ConflictError,
@@ -124,7 +125,7 @@ async def create_report(
         brand_id=brand_id,
         description=None if request.description is MISSING else request.description,
     )
-    await recompute_status(connection, identifier.id)
+    await recompute_status(connection, identifier.id, StatusEvent.REPORT_SUBMITTED)
     masks = await identifiers.masks([identifier.id])
     return _public_report(report, masks[identifier.id])
 
@@ -159,4 +160,4 @@ async def retract_report(connection: AsyncConnection, reporter_id: int, report_i
     await IdentifiersRepository(connection).lock_by_id(existing.identifier_id)
     if await reports.retract(report_id, reporter_id) is None:
         raise ConflictError()
-    await recompute_status(connection, existing.identifier_id)
+    await recompute_status(connection, existing.identifier_id, StatusEvent.REPORT_RETRACTED)
