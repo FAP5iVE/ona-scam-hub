@@ -43,6 +43,34 @@ The hosted seed only creates the `hosted-smoke.example.test` identifier. The loc
 
 ## G3 evidence
 
-On 30 Dec 2026 the observed Render health request returned HTTP 200 with only `{"status":"ok"}` and readiness returned HTTP 404. Vercel served the public page, while its existing health proxy returned HTTP 503. These observations predate the Wave 3 redeploy.
+On 30 Dec 2026 Render health returned HTTP 200 with only `{"status":"ok"}`, readiness returned HTTP 404, and the Vercel health proxy returned HTTP 503.
 
-After deployment, record the deployed commit, migration version, extensions, configured regions, measured round trips and wake times, and the direct-versus-pooled connection result. The owner confirms any payment-card prompt, the Python version shown on Render, and the Vercel plan and seat arrangement. Open both live health URLs for G3 acceptance. The provider policies explain general plan behavior separately from the measurements on this deployment. [Render Free](https://render.com/docs/free) · [Neon connection pooling](https://neon.com/docs/connect/connection-pooling) · [Vercel Hobby terms](https://vercel.com/legal/terms)
+On 31 Dec 2026 at 02:15 CAT, public checks returned the following results. Elapsed times are from a single check after the services had already been reached.
+
+| Public check | Result | Elapsed |
+| --- | --- | ---: |
+| [Render API health](https://ona-scam-hub.onrender.com/api/v1/health) | HTTP 200, database up, migration 14 | 2.67 s |
+| [Render API readiness](https://ona-scam-hub.onrender.com/api/v1/ready) | HTTP 200, ready | 2.67 s |
+| [Vercel BFF health](https://ona-scam-hub.vercel.app/api/health) | HTTP 200, database up, migration 14 | 3.98 s |
+| [Vercel public health page](https://ona-scam-hub.vercel.app/health) | HTTP 200, schema version 14 displayed | 4.07 s |
+| [Vercel homepage](https://ona-scam-hub.vercel.app/) | HTTP 200, synthetic-only notice displayed | 3.46 s |
+| [Vercel development kit](https://ona-scam-hub.vercel.app/_kit) | HTTP 404 | 3.42 s |
+
+GitHub reported a successful Vercel deployment check on `c982044`. Local verification of that commit passed all four Neon configuration tests. On a fresh local PostgreSQL 18 database, the startup migration function applied 14 migrations and applied zero on the second invocation, with all 14 ledger entries verified.
+
+The owner confirmed on 31 Dec 2026 that Render and Vercel deployed `c982044` in Frankfurt. There was no payment-card prompt. Direct and pooled Neon connections both worked. Vercel is a personal Hobby project with access limited to the owner.
+
+The supplied Render log shows CPython 3.12 wheels, a successful build, and startup confirmation of migration 014 with zero pending migrations. Approximately 5 seconds elapsed from the startup command to the ledger confirmation and 17 seconds to Render's live announcement. The owner's demo database returned `pgcrypto` 1.4 and `pg_trgm` 1.6. The public recheck returned HTTP 200 for Render health and readiness and Vercel BFF health, with database up and migration 14 on both health endpoints.
+
+The owner observed no noticeable wake delay. The Neon region, database round-trip time, and separate API and database idle-wake measurements were unverified at sign-off. The owner approved closing Wave 3 with those diagnostics deferred.
+
+Migration 001 installs `pgcrypto` and `pg_trgm`. The public health responses report migration 14. To confirm both extensions directly, run this read-only query in the Neon SQL Editor on the synthetic demo database.
+
+```sql
+SELECT extname, extversion
+FROM pg_extension
+WHERE extname IN ('pgcrypto', 'pg_trgm')
+ORDER BY extname;
+```
+
+The owner confirmed opening both live health URLs and reviewing the findings on 31 Dec 2026. [Render Free](https://render.com/docs/free) · [Neon connection pooling](https://neon.com/docs/connect/connection-pooling) · [Vercel Hobby terms](https://vercel.com/legal/terms)
