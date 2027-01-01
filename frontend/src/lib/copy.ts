@@ -180,16 +180,28 @@ export const pages = {
     title: "Privacy",
     sections: [
       {
-        title: "Demo data",
-        text: "Use fictional details only. Do not enter real names, phone numbers, email addresses or payment information.",
+        title: "This demo uses fictional data",
+        text: "Use synthetic test accounts and fictional details. Do not enter anyone’s real name, phone number, email address, payment details, or evidence. This notice describes the demo. Use with real personal data requires a separate review and an updated notice.",
+      },
+      {
+        title: "What the demo uses",
+        text: "The demo processes the value you check to return a risk status. It uses synthetic account and verification details to sign you in, and the details you submit to run reports, appeals, merchant verification and reviews. Session cookies keep you signed in. Request and audit records help maintain the service and track staff actions.",
       },
       {
         title: "What is shown publicly",
-        text: "Lookup results do not repeat what you typed. The recent flags feed uses masked identifiers. Reporter identities, contact details and report descriptions stay private.",
+        text: "Lookup results omit the value you entered. The recent flags feed masks identifiers. High-risk results can show report counts, tags and dates. Reporter identities, contact details and report descriptions are private. Merchant profiles and published reviews are public. A review comment stays private until approved.",
       },
       {
-        title: "Reports and appeals",
-        text: "You can retract a report you filed. If a listing concerns a phone number you control, you can appeal. The purposes, retention periods and public presentation are awaiting legal review.",
+        title: "How a status is decided",
+        text: "The demo applies rules to eligible independent reports to determine a risk status. Moderators can review cases and change a status. You can retract a report you filed or appeal a listing after showing that you control the phone number. A risk status is a warning to check further before paying.",
+      },
+      {
+        title: "Hosting and retention",
+        text: "The hosted demo uses Vercel, Render and Neon. Hosting and technical processing may occur outside Malawi. Before any real-data launch, the operator must establish the purposes and legal bases for processing, the retention and deletion rules, the safeguards for transfers, and how to contact the person or organisation responsible for the data.",
+      },
+      {
+        title: "Privacy rights and complaints",
+        text: "Malawi’s Data Protection Act provides rights over personal data, including access and, where applicable, correction, erasure and objection. You can raise a complaint with Malawi’s Data Protection Authority. The retraction and appeal features cover reports and warnings within the demo.",
       },
     ],
   },
