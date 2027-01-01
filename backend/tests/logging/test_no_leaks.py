@@ -33,11 +33,14 @@ async def test_concurrent_request_logs_contain_correlation_but_no_payload(
     }
     transport = httpx.ASGITransport(app=app)
     async with httpx.AsyncClient(transport=transport, base_url="http://example.test") as client:
-        responses = await asyncio.gather(
-            *(client.post("/test-private-request", json=payload) for _ in range(20))
+        failed, health = await asyncio.gather(
+            asyncio.gather(
+                *(client.post("/test-private-request", json=payload) for _ in range(20))
+            ),
+            asyncio.gather(*(client.get("/api/v1/health") for _ in range(5))),
         )
 
-    for response in responses:
+    for response in failed:
         assert response.status_code == 500
         assert response.json()["error"]["code"] == "internal_error"
         assert all(value not in response.text for value in payload.values())
@@ -45,9 +48,20 @@ async def test_concurrent_request_logs_contain_correlation_but_no_payload(
     captured = capsys.readouterr()
     assert all(value not in captured.out + captured.err for value in payload.values())
     assert "Traceback" not in captured.err
-    request_ids = {response.headers["X-Request-ID"] for response in responses}
+    request_ids = {response.headers["X-Request-ID"] for response in failed}
+    health_ids = {response.headers["X-Request-ID"] for response in health}
     records = [json.loads(line) for line in captured.err.splitlines()]
-    assert len(request_ids) == len(responses)
+    assert len(request_ids | health_ids) == len(failed) + len(health)
     assert {
         row["request_id"] for row in records if row["message"] == "unexpected_error"
     } == request_ids
+    assert {
+        (row["request_id"], row["http_status"], row["error_code"])
+        for row in records
+        if row["message"] == "request_failed"
+    } == {(identifier, 500, "internal_error") for identifier in request_ids}
+    assert {
+        (row["request_id"], row["database"], row["migration_version"])
+        for row in records
+        if row["message"] == "health_checked"
+    } == {(identifier, "down", None) for identifier in health_ids}

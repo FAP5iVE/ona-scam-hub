@@ -3,6 +3,8 @@ import logging
 from contextvars import ContextVar
 from datetime import UTC, datetime
 
+from app.exceptions import ERROR_CODES
+
 request_id: ContextVar[str | None] = ContextVar("request_id", default=None)
 _EVENTS = frozenset(
     {
@@ -12,6 +14,7 @@ _EVENTS = frozenset(
         "rate_limit_ip",
         "rate_limit_phone",
         "rate_limit_phone_ip",
+        "request_failed",
         "unexpected_error",
     }
 )
@@ -33,15 +36,24 @@ class JsonFormatter(logging.Formatter):
     def format(self, record: logging.LogRecord) -> str:
         # Arbitrary log arguments and tracebacks may contain credentials or request bodies.
         event = record.msg if isinstance(record.msg, str) and record.msg in _EVENTS else "redacted"
-        return json.dumps(
-            {
-                "timestamp": datetime.fromtimestamp(record.created, UTC).isoformat(),
-                "level": record.levelname,
-                "logger": record.name if record.name in _LOGGERS else "external",
-                "message": event,
-                "request_id": request_id.get(),
-            }
-        )
+        fields: dict[str, str | int | None] = {
+            "timestamp": datetime.fromtimestamp(record.created, UTC).isoformat(),
+            "level": record.levelname,
+            "logger": record.name if record.name in _LOGGERS else "external",
+            "message": event,
+            "request_id": request_id.get(),
+        }
+        if event == "request_failed" and record.name == "app.api.error_handlers":
+            code = getattr(record, "error_code", None)
+            status = getattr(record, "http_status", None)
+            if isinstance(code, str) and code in ERROR_CODES and type(status) is int:
+                fields.update(error_code=code, http_status=status)
+        if event == "health_checked" and record.name == "app.api.routers.health":
+            database = getattr(record, "database", None)
+            migration = getattr(record, "migration_version", None)
+            if database in ("up", "down") and (migration is None or type(migration) is int):
+                fields.update(database=database, migration_version=migration)
+        return json.dumps(fields)
 
 
 def configure_logging(level: str = "INFO") -> None:

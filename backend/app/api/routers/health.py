@@ -37,7 +37,13 @@ async def health(request: Request) -> Health:
         health_report = Health(status="ok", database="down", migration_version=None)
     else:
         health_report = Health(status="ok", database="up", migration_version=version)
-    logger.info("health_checked")
+    logger.info(
+        "health_checked",
+        extra={
+            "database": health_report.database,
+            "migration_version": health_report.migration_version,
+        },
+    )
     return health_report
 
 

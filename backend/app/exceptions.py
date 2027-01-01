@@ -30,6 +30,7 @@ _MESSAGES = {
     "internal_error": "Something went wrong. Try again.",
     "unavailable": "The service is not ready. Try again shortly.",
 }
+ERROR_CODES = _MESSAGES.keys() | {"method_not_allowed"}
 
 
 class DomainError(Exception):

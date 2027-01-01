@@ -20,6 +20,7 @@ def _error_response(
     details: dict[str, str] | None = None,
     headers: Mapping[str, str] | None = None,
 ) -> JSONResponse:
+    logger.info("request_failed", extra={"error_code": code, "http_status": int(status)})
     error: dict[str, str | dict[str, str]] = {
         "code": code,
         "message": message,
