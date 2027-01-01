@@ -10,6 +10,8 @@ Access and refresh credentials use the pinned PyJWT library with HS256 and separ
 
 The backend Session response carries credentials for the server-side BFF. The browser receives only the user summary from that boundary. The backend marks authentication responses `Cache-Control: no-store`. BA-04 adds request rate enforcement, and FA-01 uses the BFF cookie boundary.
 
+On 1 Jan 2027, 12 focused local backend tests verified normal credential checks, login failure equivalence, refresh rotation and logout consistency, verification-code lifecycle and phone verification before reporting. They ran against synthetic records in disposable PostgreSQL 18.7. The browser exchange, cookie and origin checks are recorded in the [Wave 6 release audit](qa/wave-6-release-audit.md). QA-06 is still open.
+
 ## Synthetic registration codes
 
 The console sender is available for `dev`, `test` and `demo` and accepts only the configured synthetic phone namespace. It writes one isolated console event with the six-digit code and omits the phone. OTP requests return the same acceptance body for known and unknown phones. No caller can use the console sender in `prod`.
