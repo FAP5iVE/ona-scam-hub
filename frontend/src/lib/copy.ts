@@ -180,7 +180,7 @@ export const pages = {
     title: "Privacy",
     sections: [
       {
-        title: "This demo uses fictional data",
+        title: "This demo is for fictional data",
         text: "Use synthetic test accounts and fictional details. Do not enter anyone’s real name, phone number, email address, payment details, or evidence. This notice describes the demo. Use with real personal data requires a separate review and an updated notice.",
       },
       {
