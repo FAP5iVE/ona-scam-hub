@@ -8,6 +8,7 @@ import { Session, User } from "@/lib/schemas/auth";
 import {
   Accepted,
   BrandList,
+  ErrorEnvelope,
   Health,
   Pending,
   Readiness,
@@ -80,6 +81,7 @@ const operations = new Map(
     .flatMap((path) => Object.values(path))
     .map((op) => [op.operationId, op.responses]),
 );
+
 const fixtures = join(contracts, "fixtures");
 const fixture = z.strictObject({
   status: z.int(),
@@ -167,3 +169,103 @@ it.each(cases)(
     ).toBe(false);
   },
 );
+
+const capturePath = process.env["ONA_QA04_CAPTURE"];
+if (capturePath) {
+  const captured = z
+    .array(
+      fixture.pick({ status: true, body: true }).extend({
+        operationId: z.string(),
+        case: z.string(),
+        requestId: z.string().nullable(),
+      }),
+    )
+    .parse(readJson(capturePath));
+
+  it("covers every frozen operation and declared success status over real HTTP", () => {
+    expect(new Set(captured.map((row) => row.operationId))).toEqual(
+      new Set(operations.keys()),
+    );
+    expect(
+      new Set(
+        captured.map(({ operationId, status }) => operationId + "/" + status),
+      ),
+    ).toEqual(
+      new Set(
+        cases
+          .filter(
+            ({ status, operationId }) =>
+              status < 300 ||
+              (operationId === "readEvidence" && status === 404),
+          )
+          .map(({ operationId, status }) => operationId + "/" + status),
+      ),
+    );
+  });
+
+  function checkShape(actual: unknown, sample: unknown, at: string): void {
+    if (Array.isArray(actual) && Array.isArray(sample)) {
+      if (sample.length > 0) expect(actual.length, at).toBeGreaterThan(0);
+      for (const member of actual) {
+        if (sample.length > 0) checkShape(member, sample[0], at + "[]");
+      }
+      return;
+    }
+    const object = z.record(z.string(), z.unknown());
+    const left = object.safeParse(actual);
+    const right = object.safeParse(sample);
+    if (left.success && right.success) {
+      for (const [name, value] of Object.entries(left.data)) {
+        expect(Object.hasOwn(right.data, name), at + "." + name).toBe(true);
+        checkShape(value, right.data[name], at + "." + name);
+      }
+      return;
+    }
+    expect(actual === null ? "null" : typeof actual, at).toBe(
+      sample === null ? "null" : typeof sample,
+    );
+  }
+
+  it.each(captured)(
+    "real $operationId/$case matches strict schema and fixture shape",
+    ({ operationId, case: variant, status, body, requestId }) => {
+      const sample = cases.find(
+        (row) =>
+          row.operationId === operationId && row.file === variant + ".json",
+      );
+      expect(sample?.status).toBe(status);
+      expect(typeof requestId).toBe("string");
+      if (status === 204) {
+        expect(body).toBeNull();
+        return;
+      }
+      const declared =
+        operations.get(operationId)?.[status]?.content?.["application/json"]
+          .schema;
+      if (status >= 400) {
+        const error = ErrorEnvelope.safeParse(body);
+        expect(error.success).toBe(true);
+        if (!error.success || !declared || !("allOf" in declared))
+          throw new Error("Unexpected error response");
+        expect(error.data.error.request_id === requestId).toBe(true);
+        expect(
+          declared.allOf[1].properties.error.properties.code.enum,
+        ).toContain(error.data.error.code);
+        const fixtureError = ErrorEnvelope.parse(sample?.body);
+        expect(error.data.error.code).toBe(fixtureError.error.code);
+      } else {
+        const ref = declared && "$ref" in declared ? declared.$ref : undefined;
+        const schema = schemas[ref?.split("/").at(-1) ?? ""];
+        if (!schema)
+          throw new Error("Missing live response schema for " + operationId);
+        expect(schema.safeParse(body).success).toBe(true);
+      }
+      if (operationId === "lookup" || operationId === "claimQueue") {
+        const key = operationId === "lookup" ? "status" : "kind";
+        const record = z.record(z.string(), z.unknown());
+        expect(record.parse(body)[key]).toBe(record.parse(sample?.body)[key]);
+      }
+      checkShape(body, sample?.body, operationId);
+    },
+  );
+}
