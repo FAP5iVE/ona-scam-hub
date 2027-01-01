@@ -48,7 +48,7 @@ it("focuses the summary after an invalid keyboard submission", async () => {
 
 it.each([
   ["phone", "0000 000 015", "+265000000015"],
-  ["email", "Visitor@Example.Test", "visitor@example.test"],
+  ["email", "  Visitor@Example.Test  ", "visitor@example.test"],
   ["social", "X:@Fixture", "x:fixture"],
   ["website", "https://Example.Test:8080/pay", "example.test"],
 ] as const)(

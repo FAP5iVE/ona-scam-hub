@@ -87,6 +87,7 @@ it.each([
   [{ checked: false }, reportCopy.invalidTags],
   [{ channel: "" }, reportCopy.invalidChannel],
   [{ description: "🙂".repeat(1001) }, reportCopy.tooLong],
+  [{ description: "x".repeat(5000) }, reportCopy.tooLong],
 ])("rejects invalid report inputs", async (options, message) => {
   const submit = await show();
   fill(options);
