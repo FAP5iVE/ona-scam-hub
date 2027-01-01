@@ -71,16 +71,64 @@ const response = z.object({
 });
 const operation = z.object({
   operationId: z.string(),
+  "x-roles": z.array(z.string()),
   responses: z.record(z.string(), response),
 });
 const paths = z
   .object({ paths: z.record(z.string(), z.record(z.string(), operation)) })
   .parse(readJson(join(contracts, "openapi.v1.yaml"))).paths;
-const operations = new Map(
-  Object.values(paths)
-    .flatMap((path) => Object.values(path))
-    .map((op) => [op.operationId, op.responses]),
+const declaredOperations = Object.values(paths).flatMap((path) =>
+  Object.values(path),
 );
+const operations = new Map(
+  declaredOperations.map((op) => [op.operationId, op.responses]),
+);
+const privacyOperations = new Set([
+  ...declaredOperations
+    .filter((op) => op["x-roles"].includes("public"))
+    .map((op) => op.operationId),
+  "createReport",
+  "myReports",
+  "retractReport",
+]);
+const backendSessions = new Set(["register", "login", "refresh"]);
+const sessionTokens = new Set(["access_token", "refresh_token"]);
+const privateFields = new Set([
+  "claim_token",
+  "contact",
+  "contact_details",
+  "email",
+  "identifier_id",
+  "identifier_value",
+  "lookup_key",
+  "normalized_value",
+  "otp",
+  "password",
+  "password_hash",
+  "phone",
+  "phone_normalized",
+  "reporter_id",
+  "reviewer_id",
+]);
+const fullSyntheticPhone = /\+265000000\d{3}(?!\d)/;
+
+function checkPrivateFields(
+  body: unknown,
+  operationId: string,
+  allowSessionTokens = backendSessions.has(operationId),
+): void {
+  if (typeof body === "string") {
+    expect(fullSyntheticPhone.test(body), operationId).toBe(false);
+  }
+  if (typeof body !== "object" || body === null) return;
+  for (const [name, value] of Object.entries(body)) {
+    expect(privateFields.has(name), operationId).toBe(false);
+    if (!allowSessionTokens) {
+      expect(sessionTokens.has(name), operationId).toBe(false);
+    }
+    checkPrivateFields(value, operationId, false);
+  }
+}
 
 const fixtures = join(contracts, "fixtures");
 const fixture = z.strictObject({
@@ -122,6 +170,8 @@ it("has a fixture for each declared success status", () => {
 it.each(cases)(
   "$operationId/$file matches its declared response",
   ({ operationId, status, headers, body }) => {
+    if (privacyOperations.has(operationId))
+      checkPrivateFields(body, operationId);
     const declared = operations.get(operationId)?.[status];
     expect(declared).toBeDefined();
     if (status === 204) {
@@ -229,6 +279,8 @@ if (capturePath) {
   it.each(captured)(
     "real $operationId/$case matches strict schema and fixture shape",
     ({ operationId, case: variant, status, body, requestId }) => {
+      if (privacyOperations.has(operationId))
+        checkPrivateFields(body, operationId);
       const sample = cases.find(
         (row) =>
           row.operationId === operationId && row.file === variant + ".json",
