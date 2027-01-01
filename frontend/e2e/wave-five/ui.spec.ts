@@ -19,14 +19,20 @@ async function scan(page: Page, routes: Routes) {
     await page.setViewportSize({ width: 360, height: 850 });
     await page.goto(path);
     await expect(page).toHaveURL((url) => url.pathname === path);
-    await expect(
-      page.getByRole("heading", { level: 1, name: heading, exact: true }),
-    ).toBeVisible();
-    await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
+    const title = page.getByRole("heading", { level: 1 });
+    await expect(title).toHaveCount(1);
+    await expect(title).toBeVisible();
+    await expect(title).toHaveText(heading);
     await expect(page.locator('main [aria-busy="true"]')).toHaveCount(0);
-    for (const width of [360, 1024]) {
+    // A 1,280 px desktop window at 200% zoom has a 640 CSS px layout viewport.
+    for (const width of [320, 360, 640, 1024]) {
       await test.step(path + " at " + width + " px", async () => {
         await page.setViewportSize({ width, height: 850 });
+        const documentWidth = await page.evaluate(
+          () => document.documentElement.scrollWidth,
+        );
+        expect(documentWidth, path).toBeLessThanOrEqual(width);
+        if (width !== 360 && width !== 1024) return;
         const violations = (await new AxeBuilder({ page }).analyze()).violations
           .filter(({ impact }) => impact === "critical" || impact === "serious")
           .map(({ id }) => id);
