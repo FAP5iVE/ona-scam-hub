@@ -111,3 +111,21 @@ For BC-11 and BC-12, call `recompute_status(connection, id, event)` in the same 
 ### Wave 4 scope cut · BM-05
 
 31 Dec 2026: Owner confirmed the optional evidence-upload lane remains closed. The staff evidence endpoint returns the documented not-found response; storage, upload routes and UI are not in the Wave 4 core gate. Reopen only through an explicit scope decision.
+
+### Wave 5 scope freeze and component preview · QA-05
+
+1 Jan 2027. Keep the core scope and the `contract-v1.0` freeze accepted at G4. Wave 5 covers integration checks and fixes. Evidence upload and the other optional features stay closed until the owner approves a scope change.
+
+Keep `/_kit` under DX-13 so reviewers can inspect component states locally. A production build served the “Component review” heading with HTTP 200 under `APP_ENV=dev`. The same build returned HTTP 404 without the preview heading under `test`, `demo`, `prod` and with `APP_ENV` unset.
+
+| QA-03 failure | Resolution |
+| --- | --- |
+| axe could not run on protected pages opened by a single-page browser context. | The browser tests create a context that can open the additional pages axe needs. All route scans passed at 360 and 1,024 CSS pixels. |
+| Concurrent fixture tests shared mock moderator claims. | The Wave 5 mock moderator has its own claims. Legacy moderator tests retain their shared claims and still check concurrent assignment. |
+| The local PostgreSQL process stopped in an early run, and rapid browser groups exhausted the real read quota on the shared loopback address. | The team reran against a stable disposable PostgreSQL 18.7 server. Each browser group gets a freshly seeded database, and application rate limits remain in effect. |
+
+QA-03 resolved the browser and fixture findings in the QA lane. [Browser and mock change](https://github.com/FAP5iVE/ona-scam-hub/commit/e5c5c711f4a53a6505d663cea3f0df790fdf2706)
+
+The PostgreSQL shutdown and shared rate limit were local test environment findings. The reruns closed them. [Runner change](https://github.com/FAP5iVE/ona-scam-hub/commit/a08616f64f4d3e56a765ea03c1f161ecf76b2c57) · [Verification](qa/wave-5-integration.md#verification)
+
+QA-04 found that an unreviewed merchant correctly returns `review_count: 0` and `average_rating: null`. The published success fixture describes a reviewed merchant, so the round-trip comparison uses a reviewed profile for that shape. All 50 responses across 43 operations matched the frozen statuses, Zod schemas and corresponding fixtures. The Wave 5 fix list is empty. [Round-trip evidence](ARCHITECTURE.md)
